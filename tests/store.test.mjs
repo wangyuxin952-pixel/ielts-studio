@@ -41,8 +41,7 @@ function memoryDB() {
   }
 }
 
-function fixture() {
-  const state = { row: null, readCount: 0, writes: 0, readError: false, beforeWrite: null }
+function fixture(state = { row: null, readCount: 0, writes: 0, readError: false, beforeWrite: null }) {
   const remote = {
     from(name) {
       assert.equal(name, 'ielts_state')
@@ -213,4 +212,109 @@ test('guest stays local even when the cloud is configured and online', async () 
   assert.equal(state.writes, 0)
   assert.deepEqual((await loadState('local')).history, [a])
   guest.close()
+})
+
+function simulateAuth(search, hash, responses) {
+  const account = { snapshots: [], redirects: [] }
+  const exports = {}
+  const client = {
+    auth: {
+      onAuthStateChange(handler) {
+        for (const args of responses) handler(...args)
+        return { data: { subscription: { unsubscribe() {} } } }
+      },
+    },
+  }
+  runInNewContext(compiled, {
+    exports,
+    location: { protocol: 'https:', pathname: '/study/', search, hash },
+    indexedDB: memoryDB(),
+    window: { history: { replaceState: (_, __, url) => account.redirects.push(url) } },
+    viteEnv: {
+      VITE_SUPABASE_URL: 'https://test.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+    },
+    require(name) {
+      if (name === './model' || name === './model.ts') return model
+      if (name === 'react') {
+        return {
+          useState: initial => [initial, next => account.snapshots.push(structuredClone(next))],
+          useEffect: start => start(),
+        }
+      }
+      if (name === '@supabase/supabase-js') return { createClient: () => client }
+      throw Error('Unexpected dependency ' + name)
+    },
+  })
+  exports.useAccount()
+  return account
+}
+
+test('auth callback goes to settings, shows the connected username and does not retain callback details', () => {
+  const session = { user: { id: 'fixture', user_metadata: { user_name: 'learner' } } }
+  const result = simulateAuth('?code=fixture', '', [
+    ['SIGNED_IN', session], ['INITIAL_SESSION', session], ['SIGNED_OUT', null],
+  ])
+  assert.deepEqual(result.redirects, ['/study/#settings'])
+  assert.deepEqual(result.snapshots[0], { id: 'fixture', label: 'learner', failed: false })
+  assert.deepEqual(result.snapshots.at(-1), { id: 'local', label: '', failed: false })
+})
+
+test('canceled or invalid callbacks show the guest fallback without redirecting normal visits', () => {
+  for (const [query, hash] of [['?code=expired', ''], ['', '#error=denied'], ['?error_code=failed', '']]) {
+    const result = simulateAuth(query, hash, [['INITIAL_SESSION', null]])
+    assert.deepEqual(result.redirects, ['/study/#settings'])
+    assert.deepEqual(result.snapshots[0], { id: 'local', label: '', failed: true })
+  }
+  const visit = simulateAuth('', '#words', [['INITIAL_SESSION', null]])
+  assert.deepEqual(visit.redirects, [])
+  assert.equal(visit.snapshots[0].failed, false)
+})
+
+test('two devices sharing an account converge after offline edits without mixing the two decks', async () => {
+  // Two separate browser databases, a single simulated versioned cloud row.
+  const laptop = fixture()
+  const phone = fixture(laptop.state)
+  await Promise.all([laptop.store.start(), phone.store.start()])
+  const id = 'personal:interest'
+  const item = { id, word: 'interest', zh: '兴趣', changed: 10 }
+  const systemAnswer = { ...answer('pc', 20), library: 'system' }
+  const phoneAnswer = { ...answer('phone', 25), wordId: id, correct: false }
+  laptop.store.update(s => ({ ...s, mine: { [id]: item } }))
+  laptop.navigator.onLine = true
+  await laptop.store.sync()
+  assert.equal(phone.store.value.mine[id], undefined)
+  phone.navigator.onLine = true
+  await phone.store.sync()
+  assert.equal(phone.store.value.mine[id].zh, '兴趣')
+
+  phone.navigator.onLine = false
+  phone.store.update(s => ({
+    ...record(phoneAnswer)(s), mine: { [id]: { ...item, zh: '利息', changed: 30 } },
+  }))
+  await phone.store.sync()
+  assert.equal(phone.store.status, '离线 · 待同步')
+  laptop.store.update(record(systemAnswer))
+  await laptop.store.sync()
+  assert.equal(laptop.state.row.body.mine[id].zh, '兴趣')
+  phone.navigator.onLine = true
+  await phone.store.sync()
+  await laptop.store.sync()
+  for (const device of [phone, laptop]) {
+    const state = await device.loadState('test-account')
+    assert.deepEqual(state, laptop.state.row.body)
+    assert.equal(state.mine[id].zh, '利息')
+    assert.deepEqual(state.history, [systemAnswer, phoneAnswer])
+    const { mine, system } = model.progress(state.history)
+    assert.equal(mine[id].errors, 1)
+    assert.equal(system.interest.errors, 0)
+    assert.equal(system[id], undefined)
+    assert.equal(mine.interest, undefined)
+    assert.equal(device.store.status, '已同步')
+  }
+  const writes = laptop.state.writes
+  await Promise.all([phone.store.sync(), laptop.store.sync()])
+  assert.equal(laptop.state.writes, writes)
+  laptop.store.close()
+  phone.store.close()
 })

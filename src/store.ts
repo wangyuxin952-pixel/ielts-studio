@@ -3,6 +3,10 @@ import { createClient } from '@supabase/supabase-js'
 import { empty, merge, validate, type State } from './model'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+// Capture only the callback type before the auth client consumes the URL.
+const authReturn = /[?#&](?:code|error|error_code|error_description)=/.test(
+  (location.search || '') + (location.hash || '')
+)
 export const cloud =
   url &&
   /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) &&
@@ -54,13 +58,28 @@ async function persist(user: string, state: State) {
   } catch {}
 }
 export function useAccount() {
-  const [user, setUser] = useState<string | null>(cloud ? null : 'local')
+  const [account, setAccount] = useState<{ id: string; label: string; failed: boolean } | null>(
+    cloud ? null : { id: 'local', label: '', failed: false }
+  )
   useEffect(() => {
     if (!cloud) return
-    const { data } = cloud.auth.onAuthStateChange((_, s) => setUser(s?.user.id || 'local'))
+    let returning = authReturn
+    const { data } = cloud.auth.onAuthStateChange((event, session) => {
+      const user = session?.user
+      if (returning && !user && event !== 'INITIAL_SESSION') return
+      // Keep provider error details and authorization codes out of the UI and history.
+      if (returning) window.history.replaceState(null, '', location.pathname + '#settings')
+      const nickname = user?.user_metadata?.user_name
+      setAccount({
+        id: user?.id || 'local',
+        label: typeof nickname === 'string' ? nickname : '',
+        failed: returning && !user,
+      })
+      returning = false
+    })
     return () => data.subscription.unsubscribe()
   }, [])
-  return user
+  return account
 }
 function canonical(o: any): any {
   if (Array.isArray(o)) return o.map(canonical)
@@ -82,6 +101,7 @@ export class Store {
   busy = false
   delayed = 0
   lastEdit = 0
+  lastSync = 0
   user: string
   listener: () => void
   channel?: BroadcastChannel
@@ -90,7 +110,8 @@ export class Store {
     this.listener = listener
   }
   setStatus = (value: string) => {
-    if (this.live && this.status !== value) {
+    if (this.live && (this.status !== value || value === '已同步')) {
+      if (value === '已同步') this.lastSync = Date.now()
       this.status = value
       this.listener()
     }

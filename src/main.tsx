@@ -148,7 +148,7 @@ function SearchBox({ p, close }: { p: LibProps; close: () => void }) {
     </Dialog>
   )
 }
-function Studio({ user }: { user: string }) {
+function Studio({ user, label, failed }: { user: string; label: string; failed: boolean }) {
   const [, render] = useReducer((n) => n + 1, 0)
   const [store] = useState(() => new Store(user, render))
   const [page, setPage] = useState<Page>(pageOf)
@@ -502,7 +502,7 @@ function Studio({ user }: { user: string }) {
           ) : page === 'words' ? (
             <LibraryView key={lib} {...p} />
           ) : page === 'settings' ? (
-            <Preferences store={store} p={p} change={plan} edit={() => edit(true)} />
+            <Preferences store={store} p={p} change={plan} edit={() => edit(true)} account={label} loginFailed={failed} />
           ) : (
             <Practice
               key={page + user}
@@ -583,7 +583,9 @@ function Studio({ user }: { user: string }) {
   )
 }
 function App() {
-  const user = useAccount()
-  return user ? <Studio user={user} key={user} /> : <div className="loading">正在加载学习记录…</div>
+  const account = useAccount()
+  return account ? (
+    <Studio user={account.id} key={account.id} label={account.label} failed={account.failed} />
+  ) : <div className="loading">正在加载学习记录…</div>
 }
 createRoot(document.getElementById('root')!).render(<App />)

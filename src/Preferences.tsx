@@ -24,11 +24,15 @@ export default function Preferences({
   p,
   change,
   edit,
+  account,
+  loginFailed,
 }: {
   store: Store
   p: LibProps
   change: (next: Plan) => void
   edit: () => void
+  account: string
+  loginFailed: boolean
 }) {
   const { s, books, notify } = p
   const [form, modify] = useState(s.plan),
@@ -115,7 +119,7 @@ export default function Preferences({
     try {
       const { error } = await cloud.auth.signInWithOAuth({
         provider: 'github',
-        options: { redirectTo: location.origin + location.pathname },
+        options: { redirectTo: location.origin + location.pathname.replace(/index\.html$/, '') },
       })
       if (error) throw error
     } catch {
@@ -174,12 +178,16 @@ export default function Preferences({
             <Cloud />
             账户与同步
           </h3>
-          <p>
-            <span className="tag">{store.status}</span>
+          <p className="row wrap" role="status">
+            <span className={store.status === '已同步' || local ? 'tag' : 'tag grey'}>{store.status}</span>
+            {!local && account && <span style={{ overflowWrap: 'anywhere' }}>GitHub · @{account}</span>}
           </p>
           {cloud ? (
             local ? (
               <>
+                {loginFailed && (
+                  <p role="alert">GitHub 登录未完成。你仍在使用本机记录，请在同一浏览器中重新登录。</p>
+                )}
                 <p>
                   用同一个 GitHub
                   账号登录后，可在手机和电脑上继续学习。登录前的记录会保留在此浏览器，可在登录后选择合并。
@@ -191,7 +199,11 @@ export default function Preferences({
               </>
             ) : (
               <>
+                {store.lastSync > 0 && (
+                  <p className="hint">上次同步成功于 {new Date(store.lastSync).toLocaleString('zh-CN')}</p>
+                )}
                 <p>账号已连接。两库、笔记和训练记录会自动同步，口语录音仅保存在本机。</p>
+                <p className="hint">登录前添加的词仍留在此浏览器。确认账号后，可选择「合并访客记录」上传。</p>
                 <div className="row wrap">
                   <button className="sub" onClick={store.sync}>
                     <RefreshCw />
@@ -213,7 +225,12 @@ export default function Preferences({
                     className="link"
                     onClick={async () => {
                       if (store.pending && !confirm('仍有未同步的修改。将在此设备保留，确认退出？')) return
-                      await cloud?.auth.signOut({ scope: 'local' })
+                      try {
+                        const { error } = await cloud!.auth.signOut({ scope: 'local' })
+                        if (error) throw error
+                      } catch {
+                        notify('退出未完成，请检查网络后重试。')
+                      }
                     }}
                   >
                     <LogOut />
