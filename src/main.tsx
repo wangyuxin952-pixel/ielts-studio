@@ -29,6 +29,7 @@ import { Dashboard, Statistics, PlanDialog } from './Dashboard'
 import { LibraryView, Setup, type LibProps, type Start } from './Library'
 import Add, { type Seed } from './Add'
 import Practice from './Practice'
+import { attemptsOf, expireAttempts, type PracticeData } from './papers'
 import Session from './Session'
 import { Dialog, Say } from './ui'
 import { Store, useAccount } from './store'
@@ -48,7 +49,7 @@ const nav = [
   ['stats', '学习中心', ChartNoAxesColumn],
   ['settings', '个人设置', Settings],
 ] as const
-const pageOf = () => nav.find(([k]) => k === location.hash.slice(1))?.[0] || 'home'
+const pageOf = () => nav.find(([k]) => k === location.hash.slice(1).split('/')[0])?.[0] || 'home'
 type Page = (typeof nav)[number][0]
 function SearchBox({ p, close }: { p: LibProps; close: () => void }) {
   const [q, query] = useState(''),
@@ -254,13 +255,40 @@ function Studio({ user, label, failed }: { user: string; label: string; failed: 
     [s.mine]
   )
   const seen = useMemo(() => progress(s.history), [s.history])
+  function changePractice(make: (data: PracticeData) => PracticeData) {
+    update((v) => {
+      const patch = make(v.practice)
+      return {
+        ...v,
+        practice: { ...v.practice, ...patch },
+        clocks: {
+          ...v.clocks,
+          ...Object.fromEntries(
+            Object.keys(patch).map((k) => ['p:' + k, Math.max(Date.now(), (v.clocks['p:' + k] || 0) + 1)])
+          ),
+        },
+      }
+    })
+  }
+  const save = (patch: PracticeData) => changePractice(() => patch)
+  const deadline = useMemo(
+    () => Math.min(...attemptsOf(s.practice).map((a) => (!a.done && a.deadline) || Infinity)),
+    [s.practice]
+  )
+  useEffect(() => {
+    if (!Number.isFinite(deadline) || !store.ready) return
+    function expire() {
+      if (Date.now() < deadline) return
+      changePractice((data) => expireAttempts(data, Date.now()))
+    }
+    const timer = window.setTimeout(expire, Math.max(0, deadline - Date.now()) + 10)
+    document.addEventListener('visibilitychange', expire)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', expire)
+    }
+  }, [deadline, store.ready, store])
   if (!store.ready) return <div className="loading">{store.status}</div>
-  const save = (patch: Record<string, any>) =>
-    update((v) => ({
-      ...v,
-      practice: { ...v.practice, ...patch },
-      clocks: { ...v.clocks, ...Object.fromEntries(Object.keys(patch).map((k) => ['p:' + k, Date.now()])) },
-    }))
   function go(k: string) {
     toggle(false)
     enter(null)
@@ -502,9 +530,17 @@ function Studio({ user, label, failed }: { user: string; label: string; failed: 
           ) : page === 'words' ? (
             <LibraryView key={lib} {...p} />
           ) : page === 'settings' ? (
-            <Preferences store={store} p={p} change={plan} edit={() => edit(true)} account={label} loginFailed={failed} />
+            <Preferences
+              store={store}
+              p={p}
+              change={plan}
+              edit={() => edit(true)}
+              account={label}
+              loginFailed={failed}
+            />
           ) : (
             <Practice
+              changePractice={changePractice}
               key={page + user}
               page={page}
               userKey={user}
@@ -586,6 +622,8 @@ function App() {
   const account = useAccount()
   return account ? (
     <Studio user={account.id} key={account.id} label={account.label} failed={account.failed} />
-  ) : <div className="loading">正在加载学习记录…</div>
+  ) : (
+    <div className="loading">正在加载学习记录…</div>
+  )
 }
 createRoot(document.getElementById('root')!).render(<App />)

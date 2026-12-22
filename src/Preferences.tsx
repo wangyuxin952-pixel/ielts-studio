@@ -202,7 +202,7 @@ export default function Preferences({
                 {store.lastSync > 0 && (
                   <p className="hint">上次同步成功于 {new Date(store.lastSync).toLocaleString('zh-CN')}</p>
                 )}
-                <p>账号已连接。两库、笔记和训练记录会自动同步，口语录音仅保存在本机。</p>
+                <p>账号已连接。两库、笔记和训练记录会自动同步，口语录音、PDF 和页面标记仅保存在本机。</p>
                 <p className="hint">登录前添加的词仍留在此浏览器。确认账号后，可选择「合并访客记录」上传。</p>
                 <div className="row wrap">
                   <button className="sub" onClick={store.sync}>
@@ -258,7 +258,10 @@ export default function Preferences({
             <Download />
             数据与备份
           </h3>
-          <p>完整备份包含个人词汇、练习进度、答题记录、笔记和本机录音。文件未经加密，请妥善保管。</p>
+          <p>
+            备份包含个人词汇、练习进度、答题记录、笔记和本机录音。资料 PDF
+            与页内标记不随备份迁移。文件未经加密，请妥善保管。
+          </p>
           <div className="row wrap">
             <button className="sub" disabled={busy} onClick={full}>
               <Download />
@@ -290,7 +293,7 @@ export default function Preferences({
           </h3>
           <p>
             系统词库包含 {books.system.length.toLocaleString()}{' '}
-            个备考词条。分级基于常用程度与学习用途。内置听读题为原创练习，小测结果不换算为雅思成绩。
+            个备考词条。分级基于常用程度与学习用途。日常听读题为原创练习。真题训练按来源标注，练习结果不换算为雅思成绩。
           </p>
           <button className="link" onClick={() => display(true)}>
             查看词典来源与许可

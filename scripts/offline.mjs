@@ -3,6 +3,9 @@ import { readFileSync as read, writeFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 const target = process.argv[2] || 'dist/IELTS-Studio.html'
+if (readdirSync('dist/assets').filter((f) => f.endsWith('.js')).length !== 1) {
+  throw Error('请先运行 pnpm offline，离线版需要将所有模块打包到同一文件。')
+}
 const dict = Object.fromEntries(
   readdirSync('dist/dict')
     .filter((f) => f.endsWith('.json'))
@@ -23,7 +26,9 @@ html = html
 html = html.replace(
   '</body>',
   () =>
-    '<script>window.__DICT__=' +
+    '<script>window.__PAPER_WORKER__=' +
+    JSON.stringify(read('node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs').toString('base64')) +
+    ';window.__DICT__=' +
     JSON.stringify(dict) +
     '</script><script type="module">' +
     asset('.js').replace(/<\/script/gi, '<\\/script') +

@@ -199,6 +199,13 @@ export function merge(a: State, b: State): State {
   for (const [id, w] of Object.entries(b.mine)) if ((a.mine[id]?.changed || 0) < w.changed) next.mine[id] = w
   for (const [k, v] of Object.entries(b.time)) next.time[k] = Math.max(v, next.time[k] || 0)
   for (const [k, v] of Object.entries(b.clocks)) {
+    // Submission is final even if another offline tab saves its draft later.
+    const field = k.slice(2)
+    if (k.startsWith('p:paperAttempt:') && !!a.practice[field]?.done !== !!b.practice[field]?.done) {
+      if (b.practice[field]?.done) next.practice[field] = b.practice[field]
+      next.clocks[k] = Math.max(v, a.clocks[k] || 0)
+      continue
+    }
     if (v <= (a.clocks[k] || 0)) continue
     next.clocks[k] = v
     if (k === 'plan') next.plan = b.plan
@@ -209,8 +216,10 @@ export function merge(a: State, b: State): State {
     if (!a.practice[field] || !b.practice[field]) continue
     const [older, newer] = (a.clocks['p:' + field] || 0) > (b.clocks['p:' + field] || 0) ? [b, a] : [a, b]
     next.practice[field] = Array.from(
-      new Map<number, any>(
-        [...older.practice[field], ...newer.practice[field]].map((x) => [x.at, x] as [number, any])
+      new Map<number | string, any>(
+        [...older.practice[field], ...newer.practice[field]].map(
+          (x) => [(field === 'logs' && x.paperAttemptId) || x.at, x] as [number | string, any]
+        )
       ).values()
     ).sort((x, y) => y.at - x.at)
   }

@@ -8,19 +8,20 @@
     "dev": "vite --host 127.0.0.1",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "offline": "pnpm build && node scripts/offline.mjs"
+    "offline": "tsc --noEmit && vite build --mode offline && node scripts/offline.mjs"
   },
   "dependencies": {
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
+    "@supabase/supabase-js": "^2.98.0",
     "lucide-react": "^0.577.0",
-    "@supabase/supabase-js": "^2.98.0"
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.4",
     "typescript": "~5.9.3",
-    "vite": "^7.3.1",
-    "@vitejs/plugin-react": "^5.1.4"
+    "vite": "^7.3.1"
   }
 }

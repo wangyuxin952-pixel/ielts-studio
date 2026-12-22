@@ -1,0 +1,650 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import {
+  ArrowLeft,
+  BookOpen,
+  Bookmark,
+  Check,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  History,
+  Layers,
+  Shuffle,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+import PaperOral from './PaperOral'
+import PaperReading from './PaperReading'
+import { detectPdf, importPdf, removePdf, hasPdf } from './pdfFiles'
+import { uid } from './model'
+import {
+  attemptsOf,
+  attemptKey,
+  docs,
+  favKey,
+  materials,
+  papers,
+  updateAttempt,
+  type Paper,
+  type PaperAttempt,
+  type PaperContext,
+  type PaperProps,
+  type PracticeData,
+  type Skill,
+} from './papers'
+import './paperStudio.css'
+
+type Props = {
+  p: PaperContext
+  kind: Skill
+  children: ReactNode
+  changePractice: (make: (data: PracticeData) => PracticeData) => void
+}
+const when = (time: number) =>
+  new Date(time).toLocaleString('zh-CN', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+const tips = {
+  speaking: '9 张退役题卡和 3 组官方样题。选一道题，录下回答，再回听自评。',
+  reading: '官方样卷可以整套练，也可以分篇做。另有 13 组专项，交卷后核对答案。',
+  writing: '4 道退役真题和 5 道官方样题。写作样题交卷后可查看考生答卷和考官点评。',
+}
+
+function useFiles(owner: string) {
+  const [files, setFiles] = useState<string[]>([])
+  useEffect(() => {
+    let revision = 0
+    async function refresh() {
+      const current = ++revision
+      const keys = Object.keys(docs)
+      const ready = await Promise.all(keys.map((key) => hasPdf(owner, key).catch(() => false)))
+      if (current === revision) setFiles(keys.filter((_, i) => ready[i]))
+    }
+    refresh()
+    window.addEventListener('paperfiles', refresh)
+    return () => {
+      revision++
+      window.removeEventListener('paperfiles', refresh)
+    }
+  }, [owner])
+  return files
+}
+
+function Materials({
+  owner,
+  items,
+  files,
+  expand = false,
+}: {
+  owner: string
+  items: string[]
+  files: string[]
+  expand?: boolean
+}) {
+  const [busy, setBusy] = useState(false)
+  const [status, message] = useState('')
+  const [expanded, toggle] = useState(expand)
+  const count = items.filter((id) => files.includes(id)).length
+  async function upload(list: File[], specific?: string) {
+    if (!list.length) return
+    setBusy(true)
+    const issues: string[] = []
+    let saved = 0
+    for (const file of list) {
+      message('正在识别 ' + file.name)
+      try {
+        const doc = specific || (await detectPdf(file))
+        if (!doc) throw Error('无法自动匹配，请在对应资料旁单独导入。')
+        if (
+          files.includes(doc) &&
+          !confirm('替换「' + docs[doc].title + '」？更换版本将移除旧文件上的标记。')
+        )
+          continue
+        await importPdf(owner, doc, file)
+        saved++
+      } catch (e) {
+        issues.push(file.name + ' · ' + (e instanceof Error ? e.message : '导入失败，请重试。'))
+      }
+    }
+    message([saved ? '已保存 ' + saved + ' 份资料到本机。' : '', ...issues].filter(Boolean).join(' '))
+    setBusy(false)
+  }
+  function picker(doc?: string) {
+    const ready = doc && files.includes(doc)
+    return (
+      <label className={'ps-upload' + (doc ? ' ps-minor' : '')}>
+        <Upload />
+        {doc ? (ready ? '替换' : '导入') : '批量导入 PDF'}
+        <input
+          aria-label={doc ? '导入' + docs[doc].title : '批量导入 PDF'}
+          type="file"
+          accept=".pdf,application/pdf"
+          multiple={!doc}
+          disabled={busy}
+          onChange={(e) => {
+            const list = Array.from(e.currentTarget.files || [])
+            e.currentTarget.value = ''
+            void upload(list, doc)
+          }}
+        />
+      </label>
+    )
+  }
+  return (
+    <section className="ps-files">
+      <div className="pr-row">
+        <button className="ps-flat ps-expand" aria-expanded={expanded} onClick={() => toggle(!expanded)}>
+          <FolderOpen /> {expand ? '本题资料' : '本机资料库'}{' '}
+          <small>
+            {count} / {items.length} 已导入
+          </small>
+          <ChevronRight />
+        </button>
+        {items.length > 1 && picker()}
+      </div>
+      {!expanded && count === 0 && <small>首次练习可展开资料库下载官方 PDF，也可以选题后按需导入。</small>}
+      {expanded && (
+        <>
+          <p>
+            {docs[items[0]].pages
+              ? '点击「官方 PDF」下载原文件，导入一次即可在这里看题。'
+              : '可用自备纸质书或导入已有的教材 PDF，练习时自行选择对应页码。'}
+            PDF 和页面标记仅保存在当前浏览器，换设备需重新导入。
+          </p>
+          {items.map((id) => {
+            const doc = docs[id]
+            const ready = files.includes(id)
+            return (
+              <div key={id} className="ps-doc">
+                <span>
+                  {ready ? <Check className="ps-green" /> : <FileText />}
+                  {doc.title}
+                </span>
+                <div className="pr-actions">
+                  <a href={doc.url} target="_blank" rel="noopener noreferrer">
+                    {doc.pages ? '官方 PDF' : '教材官网'} <ExternalLink />
+                  </a>
+                  {picker(id)}
+                  {ready && (
+                    <button
+                      className="ps-flat"
+                      aria-label={'移除' + doc.title}
+                      disabled={busy}
+                      onClick={async () => {
+                        if (!confirm('从本机移除「' + doc.title + '」和页面标记？作答记录会保留。')) return
+                        try {
+                          await removePdf(owner, id)
+                          message('已从本机移除资料。')
+                        } catch {
+                          message('移除失败，请重试。')
+                        }
+                      }}
+                    >
+                      <Trash2 />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </>
+      )}
+      {status && <small role="status">{status}</small>}
+    </section>
+  )
+}
+
+function Fav({ p, paper }: { p: PaperContext; paper: Paper }) {
+  const key = favKey(paper.id),
+    selected = !!p.data[key]
+  return (
+    <button
+      className="ps-flat ps-fav"
+      aria-label={(selected ? '取消收藏' : '收藏') + paper.title}
+      aria-pressed={selected}
+      onClick={() => p.save({ [key]: !selected })}
+    >
+      <Bookmark fill={selected ? 'currentColor' : 'none'} />
+    </button>
+  )
+}
+
+function meta(paper: Paper) {
+  const n = paper.first && paper.last ? paper.last - paper.first + 1 : 0
+  return [paper.topic, n && n + ' 题', paper.minutes && paper.minutes + ' 分钟'].filter(Boolean).join(' · ')
+}
+
+function result(a: PaperAttempt) {
+  if (!a.done) return '进行中'
+  if (a.score != null) return a.score + ' / ' + a.total
+  if (a.values.draft)
+    return (a.values.draft.match(/[a-z]+(?:['’–-][a-z]+)*|\d+(?:[.,]\d+)*/gi) || []).length + ' 词'
+  if (a.values.clipTimes?.length) return a.values.clipTimes.length + ' 段录音'
+  return '已完成'
+}
+function Countdown({ deadline }: { deadline: number }) {
+  const [now, tick] = useState(Date.now)
+  useEffect(() => {
+    const id = setInterval(() => tick(Date.now()), 500)
+    return () => clearInterval(id)
+  }, [])
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000))
+  return (
+    <strong className={'ps-clock' + (seconds <= 60 ? ' ps-end' : '')} role="timer">
+      <Clock />
+      {[Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':')}
+    </strong>
+  )
+}
+
+export default function PaperStudio({ p, kind, children, changePractice }: Props) {
+  const [route, setRoute] = useState(location.hash)
+  const [filter, choose] = useState(''),
+    [source, pick] = useState(''),
+    [status, show] = useState(''),
+    [query, search] = useState('')
+  const [logTab, selectTab] = useState('全部')
+  const files = useFiles(p.userKey)
+  useEffect(() => {
+    const change = () => setRoute(location.hash)
+    window.addEventListener('hashchange', change)
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
+  const [, view, item] = route.split('/')
+  const tab = view === 'papers' || view === 'history' ? view : ''
+  const go = (path: string) => {
+    location.hash = kind + (path ? '/' + path : '')
+  }
+  const open = (a: PaperAttempt) => go('papers/try-' + a.id)
+  const setup = (paper: Paper) => go('papers/start-' + paper.id)
+  const catalog = papers.filter((paper) => paper.kind === kind)
+  const findPaper = (id: string) => catalog.find((item) => item.id === id)
+  const records = attemptsOf(p.data).filter((a) => findPaper(a.paperId))
+  const attempt = records.find((a) => item === 'try-' + a.id)
+  const chosen = attempt ? findPaper(attempt.paperId) : catalog.find((paper) => item === 'start-' + paper.id)
+  const current = (paper: Paper) => records.find((a) => a.paperId === paper.id && !a.done)
+  const favorite = (paper: Paper) => !!p.data[favKey(paper.id)]
+  const action = (paper: Paper) => {
+    const pending = current(paper)
+    if (pending) open(pending)
+    else setup(paper)
+  }
+  const history = (paper: Paper) => records.filter((a) => a.paperId === paper.id && !!a.done)
+  const collection = catalog.filter((paper) => {
+    if (filter && paper.group !== filter) return false
+    if (source && paper.source !== source) return false
+    if (status === '未开始' && records.some((a) => a.paperId === paper.id)) return false
+    if (status === '进行中' && !current(paper)) return false
+    if (status === '已完成' && !history(paper).length) return false
+    if (status === '已收藏' && !favorite(paper)) return false
+    return [paper.title, paper.topic, paper.group, paper.source, docs[paper.doc].title]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.trim().toLowerCase())
+  })
+  const free = collection.filter((paper) => paper.source !== '剑桥套题')
+  const books = collection.filter((paper) => paper.source === '剑桥套题')
+  const items = [...new Set(catalog.filter((item) => item.source !== '剑桥套题').flatMap(materials))]
+  function start(paper: Paper, mode: PaperAttempt['mode']) {
+    const pending = current(paper)
+    if (pending) return open(pending)
+    const started = Date.now()
+    const attempt: PaperAttempt = {
+      id: uid(),
+      paperId: paper.id,
+      started,
+      values: {},
+      mode,
+      deadline: mode === 'timed' && paper.minutes ? started + paper.minutes * 60000 : undefined,
+    }
+    p.save({ [attemptKey(attempt.id)]: attempt })
+    open(attempt)
+  }
+  function card(paper: Paper) {
+    const pending = current(paper),
+      last = history(paper)[0]
+    return (
+      <article key={paper.id} className="ps-card">
+        <div className="pr-row">
+          <span className="ps-labels">
+            <span className={'ps-label ' + paper.doc}>{paper.source}</span>
+            {paper.group}
+          </span>
+          <Fav p={p} paper={paper} />
+        </div>
+        <h3>{paper.title}</h3>
+        <p>{meta(paper)}</p>
+        <div className="pr-row ps-foot">
+          {last ? (
+            <button className="ps-flat" onClick={() => open(last)}>
+              <History />
+              {result(last)}
+            </button>
+          ) : (
+            <small>
+              {pending
+                ? '已保存进度'
+                : materials(paper).every((id) => files.includes(id))
+                  ? '资料已就绪'
+                  : paper.doc === 'wsample'
+                    ? '含考官点评'
+                    : docs[paper.doc].pages
+                      ? '免费官方资料'
+                      : '需自备教材'}
+            </small>
+          )}
+          <button className={'pr-small ' + (pending ? 'pr-primary' : '')} onClick={() => action(paper)}>
+            {pending ? '继续作答' : last ? '再练一次' : '开始练习'} <ChevronRight />
+          </button>
+        </div>
+      </article>
+    )
+  }
+  function entry(a: PaperAttempt) {
+    const paper = findPaper(a.paperId)!
+    const errors = a.wrong || []
+    return (
+      <article className="ps-entry" key={a.id}>
+        <div>
+          <small>
+            {when(a.done || a.started)} · {a.mode === 'timed' ? '限时' : '自由练习'} · {result(a)}
+          </small>
+          <h3>
+            {paper.group} · {paper.title}
+          </h3>
+          {!!errors.length && <p>错题 {errors.map((n) => 'Q' + n).join('、')}</p>}
+        </div>
+        <div className="pr-actions">
+          {a.done && (
+            <button className="pr-small" onClick={() => action(paper)}>
+              {current(paper) ? '继续新一轮' : '再练一次'}
+            </button>
+          )}
+          <button className="pr-small pr-primary" onClick={() => open(a)}>
+            {a.done ? '查看复盘' : '继续作答'}
+            <ChevronRight />
+          </button>
+        </div>
+      </article>
+    )
+  }
+  function session(paper: Paper, a: PaperAttempt) {
+    const props: PaperProps = {
+      paper,
+      p,
+      attempt: a,
+      history: history(paper).filter((other) => other.id !== a.id && other.started < a.started),
+      patch: (values, results) => changePractice((data) => updateAttempt(data, a.id, values, results)),
+      finish: (values = {}, results) =>
+        changePractice((data) => updateAttempt(data, a.id, values, results, true)),
+    }
+    return (
+      <div className="ps-stack" key={a.id}>
+        <div className="pr-row ps-session">
+          <div className="pr-actions">
+            <button className="ps-flat" onClick={() => go('papers')}>
+              <ArrowLeft />
+              题库
+            </button>
+            <b>
+              {paper.group} · {paper.title}
+            </b>
+            <Fav p={p} paper={paper} />
+          </div>
+          <div className="pr-actions">
+            {a.done ? (
+              <>
+                <small>
+                  {a.deadline === a.done ? '时间到，已交卷' : '已提交'} · {result(a)}
+                </small>
+                <button className="pr-small" onClick={() => action(paper)}>
+                  {current(paper) ? '继续新一轮' : '再练一次'}
+                </button>
+              </>
+            ) : a.deadline ? (
+              <Countdown deadline={a.deadline} />
+            ) : (
+              <small>自动保存</small>
+            )}
+          </div>
+        </div>
+        {kind === 'reading' ? <PaperReading {...props} /> : <PaperOral {...props} />}
+      </div>
+    )
+  }
+  function prepare(paper: Paper) {
+    const pending = current(paper)
+    const docsNeeded = materials(paper)
+    const ready = docsNeeded.every((id) => files.includes(id))
+    return (
+      <div className="ps-stack" key={paper.id}>
+        <div className="pr-row">
+          <button className="ps-flat" onClick={() => go('papers')}>
+            <ArrowLeft />
+            返回题库
+          </button>
+          <Fav p={p} paper={paper} />
+        </div>
+        <div className="ps-summary">
+          <span className="ps-labels">
+            <span className={'ps-label ' + paper.doc}>{paper.source}</span>
+            {paper.group}
+          </span>
+          <h2>{paper.title}</h2>
+          <p>
+            {meta(paper)}
+            {paper.pages &&
+              ' · PDF 第 ' +
+                paper.pages[0] +
+                (paper.pages.length > 1 ? '–' + paper.pages.at(-1) : '') +
+                ' 页'}
+          </p>
+        </div>
+        <Materials owner={p.userKey} items={docsNeeded} files={files} expand />
+        <div className="pr-row ps-start">
+          <div>
+            <h3>{pending ? '已有未完成的作答' : ready ? '资料已就绪' : '还没有导入全部资料'}</h3>
+            {!ready && (
+              <p>
+                可先导入，或对照手里的原题直接作答。{kind === 'reading' ? '也可在交卷后粘贴答案判分。' : ''}
+              </p>
+            )}
+            {!!paper.minutes && <small>限时模式离开页面仍计时，到时自动交卷。</small>}
+          </div>
+          {pending ? (
+            <button className="pr-primary" onClick={() => open(pending)}>
+              继续作答
+            </button>
+          ) : (
+            <div className="pr-actions">
+              <button className={paper.minutes ? '' : 'pr-primary'} onClick={() => start(paper, 'study')}>
+                {kind === 'speaking' ? '开始口语练习' : '自由练习'}
+              </button>
+              {paper.minutes && (
+                <button className="pr-primary" onClick={() => start(paper, 'timed')}>
+                  <Clock />
+                  限时 {paper.minutes} 分钟
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {history(paper).length > 0 && (
+          <>
+            <h3>同题记录</h3>
+            {history(paper).map(entry)}
+          </>
+        )}
+      </div>
+    )
+  }
+  function library() {
+    const pending = records.find((a) => !a.done)
+    const pool = free.length ? free : books
+    return (
+      <div className="ps-stack">
+        <div className="pr-row">
+          <div>
+            <h2>真题与官方样题</h2>
+            <p>{tips[kind]}</p>
+          </div>
+          {kind === 'speaking' && (
+            <button
+              disabled={!pool.length}
+              onClick={() => action(pool[Math.floor(Math.random() * pool.length)])}
+            >
+              <Shuffle />
+              随机抽题
+            </button>
+          )}
+        </div>
+        <Materials owner={p.userKey} files={files} items={items} />
+        {pending && (
+          <div className="ps-resume">
+            <Clock />
+            上次练到 {findPaper(pending.paperId)!.title}
+            <button className="ps-flat" onClick={() => open(pending)}>
+              继续作答 <ChevronRight />
+            </button>
+          </div>
+        )}
+        <div className="ps-filter">
+          <input
+            type="search"
+            placeholder="搜索主题或题型"
+            aria-label="搜索真题"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          <select value={filter} aria-label="题型" onChange={(e) => choose(e.target.value)}>
+            <option value="">全部题型</option>
+            {[...new Set(catalog.map((p) => p.group))].sort().map((group) => (
+              <option key={group}>{group}</option>
+            ))}
+          </select>
+          <select value={source} aria-label="来源" onChange={(e) => pick(e.target.value)}>
+            <option value="">全部来源</option>
+            {[...new Set(catalog.map((p) => p.source))].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          <select value={status} aria-label="练习状态" onChange={(e) => show(e.target.value)}>
+            <option value="">全部状态</option>
+            {['未开始', '进行中', '已完成', '已收藏'].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </div>
+        {free.length > 0 && <div className="ps-grid">{free.map(card)}</div>}
+        {books.length > 0 && (
+          <details className="ps-books" open={free.length === 0} key={free.length ? 'extra' : 'main'}>
+            <summary>
+              自备教材 · 剑桥雅思 20 / 21 <small>{books.length} 项</small>
+            </summary>
+            <p>可使用自己的纸质书或导入已有的 PDF，按书中题号作答。本站不提供教材文件。</p>
+            <div className="ps-grid">{books.map(card)}</div>
+          </details>
+        )}
+        {!collection.length && (
+          <p className="ps-empty">
+            没有匹配的练习。
+            <button
+              className="ps-flat"
+              onClick={() => {
+                choose('')
+                pick('')
+                show('')
+                search('')
+              }}
+            >
+              清空筛选
+            </button>
+          </p>
+        )}
+      </div>
+    )
+  }
+  function activity() {
+    const currentTab = item === 'wrong' ? '错题' : logTab
+    const tabs = ['全部', '进行中', '已完成', ...(kind === 'reading' ? ['错题'] : []), '收藏']
+    const rows = records.filter((a) =>
+      currentTab === '错题'
+        ? a.wrong?.length
+        : currentTab === '进行中'
+          ? !a.done
+          : currentTab === '已完成'
+            ? a.done
+            : true
+    )
+    const saved = catalog.filter(favorite)
+    return (
+      <div className="ps-stack">
+        <div className="pr-tabs">
+          {tabs.map((t) => (
+            <button
+              className={t === currentTab ? 'selected' : ''}
+              key={t}
+              onClick={() => {
+                selectTab(t)
+                if (item) go('history')
+              }}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        {currentTab === '收藏' ? (
+          saved.length ? (
+            <div className="ps-grid">{saved.map(card)}</div>
+          ) : (
+            <p className="ps-empty">点题目右上角的书签，在这里查看收藏。</p>
+          )
+        ) : rows.length ? (
+          rows.map(entry)
+        ) : (
+          <p className="ps-empty">
+            这里还没有{currentTab === '错题' ? '错题' : '练习记录'}。
+            <button className="ps-flat" onClick={() => go('papers')}>
+              去选题 <ChevronRight />
+            </button>
+          </p>
+        )}
+      </div>
+    )
+  }
+  return (
+    <>
+      <nav className="ps-nav" aria-label="训练方式">
+        <button aria-current={!tab ? 'page' : undefined} onClick={() => go('')}>
+          <BookOpen />
+          日常训练
+        </button>
+        <button aria-current={tab === 'papers' ? 'page' : undefined} onClick={() => go('papers')}>
+          <Layers />
+          真题训练
+        </button>
+        <button aria-current={tab === 'history' ? 'page' : undefined} onClick={() => go('history')}>
+          <History />
+          我的练习
+        </button>
+      </nav>
+      {kind === 'reading' && <div style={{ display: tab ? 'none' : 'contents' }}>{children}</div>}
+      {!tab
+        ? kind === 'reading'
+          ? null
+          : children
+        : tab === 'history'
+          ? activity()
+          : chosen
+            ? attempt
+              ? session(chosen, attempt)
+              : prepare(chosen)
+            : library()}
+    </>
+  )
+}

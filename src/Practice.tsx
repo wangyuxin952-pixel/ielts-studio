@@ -31,10 +31,13 @@ import {
   type Question,
 } from './lessons'
 import './practice.css'
+import PaperStudio from './PaperStudio'
+import type { PracticeData } from './papers'
 
 type Page = 'reading' | 'listening' | 'speaking' | 'writing' | 'mock' | 'notes'
 type Props = {
   page: Page
+  changePractice: (make: (data: PracticeData) => PracticeData) => void
   data: Record<string, any>
   save: (patch: Record<string, any>) => void
   addWord: (word: string, example?: string, source?: string) => void
@@ -189,14 +192,20 @@ export default function Practice(p: Props) {
           <p>{desc}</p>
         </div>
       </div>
-      {p.page === 'speaking' ? (
-        <Speaking {...ctx} />
-      ) : p.page === 'writing' ? (
-        <Writing {...ctx} />
-      ) : p.page === 'notes' ? (
+      {p.page === 'notes' ? (
         <Notes {...ctx} />
-      ) : (
+      ) : p.page === 'mock' || p.page === 'listening' ? (
         <PracticeList {...ctx} />
+      ) : (
+        <PaperStudio p={ctx} kind={p.page} changePractice={p.changePractice}>
+          {p.page === 'speaking' ? (
+            <Speaking {...ctx} />
+          ) : p.page === 'writing' ? (
+            <Writing {...ctx} />
+          ) : (
+            <PracticeList {...ctx} />
+          )}
+        </PaperStudio>
       )}
       {form && <NoteEdit initial={form} p={p} close={() => set(undefined)} />}
     </div>
@@ -998,8 +1007,15 @@ function Difference({ answer, line }: { answer: string; line: string }) {
     </div>
   )
 }
-type Clip = { at: number; title: string; owner: string; blob: Blob }
-function clips<T>(action: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+export type Clip = {
+  at: number
+  title: string
+  owner: string
+  blob: Blob
+  paperId?: string
+  attemptId?: string
+}
+export function clips<T>(action: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('ielts-practice-recordings', 1)
     req.onerror = () => reject(req.error)
@@ -1021,19 +1037,26 @@ function clips<T>(action: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   })
 }
 
-const clipOwner = (owner: string) => location.pathname.replace(/index\.html$/, '') + ':' + owner
-type SavedClip = { at: number; title: string; mime: string; base64: string }
+export const clipOwner = (owner: string) => location.pathname.replace(/index\.html$/, '') + ':' + owner
+type SavedClip = Omit<Clip, 'owner' | 'blob'> & { mime: string; base64: string }
 export async function exportClips(owner: string): Promise<SavedClip[]> {
   const rows = await clips<Clip[]>((s) => s.index('owner').getAll(clipOwner(owner)))
   const encoded: SavedClip[] = []
-  for (const { at, title, blob } of rows) {
+  for (const { at, title, blob, paperId, attemptId } of rows) {
     const data = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
       reader.onerror = () => reject(reader.error)
       reader.onload = () => resolve(String(reader.result))
       reader.readAsDataURL(blob)
     })
-    encoded.push({ at, title, mime: blob.type, base64: data.slice(data.indexOf(',') + 1) })
+    encoded.push({
+      at,
+      title,
+      paperId,
+      attemptId,
+      mime: blob.type,
+      base64: data.slice(data.indexOf(',') + 1),
+    })
   }
   return encoded
 }
@@ -1067,6 +1090,8 @@ export async function importClips(owner: string, rows: any[]): Promise<void> {
       owner: account,
       at: row.at,
       title: row.title,
+      paperId: typeof row.paperId === 'string' ? row.paperId : undefined,
+      attemptId: typeof row.attemptId === 'string' ? row.attemptId : undefined,
       blob: new Blob([bin], { type: row.mime }),
     })
   }
@@ -1079,7 +1104,7 @@ export async function importClips(owner: string, rows: any[]): Promise<void> {
     return existing
   })
 }
-function ClipPlayer({ clip, remove }: { clip: Clip; remove: () => void }) {
+export function ClipPlayer({ clip, remove }: { clip: Clip; remove: () => void }) {
   const [url, set] = useState('')
   useEffect(() => {
     const data = URL.createObjectURL(clip.blob)
@@ -1763,6 +1788,11 @@ function Notes(p: Context) {
           ))}
         </div>
       </div>
+      {tab === '错题本' && (
+        <a href="#reading/history/wrong">
+          查看真题阅读错题 <ChevronRight />
+        </a>
+      )}
       <div className="pr-row">
         <input
           type="search"

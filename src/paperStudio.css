@@ -1,0 +1,350 @@
+.ps-nav {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--pr-line);
+  margin-top: -5px;
+}
+.ps-nav button,
+.pr-root button.ps-flat {
+  border: none;
+  background: none;
+  border-radius: 0;
+  min-height: 34px;
+  padding: 4px;
+  color: var(--pr-muted);
+}
+.ps-nav button {
+  position: relative;
+  padding: 10px 5px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.ps-nav button[aria-current],
+.pr-root button.ps-flat:hover:not(:disabled),
+.pr-root .ps-fav[aria-pressed='true'] {
+  color: var(--pr-blue);
+}
+.ps-nav button[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 1px -1px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--pr-blue);
+}
+.ps-stack,
+.ps-card,
+.ps-summary,
+.ps-files {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ps-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 282px), 1fr));
+}
+.ps-card,
+.ps-summary,
+.ps-files,
+.ps-entry,
+.ps-start,
+.ps-books,
+.ps-empty {
+  background: white;
+  border: 1px solid var(--pr-line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--pr-shadow);
+}
+.ps-card {
+  gap: 5px;
+  padding-top: 13px;
+}
+.ps-card h3 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.ps-card p,
+.ps-labels {
+  font-size: 13px;
+}
+.ps-labels,
+.ps-clock,
+.ps-upload,
+.ps-doc > span,
+.ps-resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.ps-labels {
+  font-weight: 600;
+  color: var(--pr-muted);
+}
+.ps-label {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #2453ab;
+  background: #ecf2ff;
+}
+.ps-label:is(.sret, .wret, .w16) {
+  color: #067364;
+  background: #e4f6ef;
+}
+.ps-label:is(.c20, .c21) {
+  color: #775824;
+  background: #fbf3e5;
+}
+.ps-foot {
+  border-top: 1px solid #ebeff4;
+  padding-top: 12px;
+  margin-top: auto;
+  transform: translateY(5px);
+  gap: 6px;
+}
+.ps-card > p {
+  margin-bottom: 8px;
+}
+.ps-foot .pr-small {
+  padding: 6px 9px;
+}
+.ps-foot button.ps-flat,
+.ps-resume button.ps-flat,
+.ps-empty button.ps-flat {
+  font-size: 13px;
+  color: var(--pr-blue);
+}
+.ps-files {
+  padding: 13px 18px;
+  background: #f4f8ff;
+  border-color: #dbe6fa;
+  box-shadow: none;
+  gap: 10px;
+}
+.ps-files p,
+.ps-files small {
+  font-size: 13px;
+}
+.pr-root .ps-files button.ps-expand {
+  color: var(--pr-ink);
+  font-weight: 600;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ps-files .ps-expand small {
+  font-weight: 400;
+}
+.ps-files .ps-expand svg:last-child {
+  transition: transform 0.2s;
+}
+.ps-files .ps-expand[aria-expanded='true'] svg:last-child {
+  transform: rotate(90deg);
+}
+.ps-doc,
+.ps-entry,
+.ps-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ps-doc {
+  border-top: 1px solid #dfe8f5;
+  padding-top: 9px;
+}
+.ps-doc a {
+  align-self: center;
+}
+.ps-doc .pr-actions {
+  gap: 12px;
+}
+.ps-doc > span {
+  font-weight: 500;
+}
+.ps-green {
+  color: #168067;
+}
+.ps-upload {
+  position: relative;
+  border-radius: 9px;
+  color: var(--pr-blue);
+  background: #fff;
+  border: 1px solid #cbdbf9;
+  font-weight: 600;
+  padding: 8px 12px;
+  gap: 6px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.ps-upload:hover {
+  background: #eef4ff;
+}
+.ps-upload:focus-within {
+  outline: 3px solid #9ab7fe90;
+}
+.ps-upload.ps-minor {
+  padding: 5px 9px;
+  font-weight: 500;
+}
+.ps-upload:has(:disabled) {
+  opacity: 0.55;
+}
+.ps-upload input[type='file'] {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+.ps-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pr-root .ps-filter input[type='search'] {
+  flex: 1;
+  max-width: 100%;
+}
+.ps-filter select {
+  flex: 0 1 145px;
+}
+.ps-books summary {
+  font-size: 16px;
+  font-weight: 600;
+}
+.ps-books summary small {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.ps-books p {
+  margin: 9px 0 14px;
+}
+.ps-summary {
+  gap: 8px;
+}
+.ps-resume {
+  background: #e7f7f1;
+  color: #0f6758;
+  padding: 7px 16px;
+  flex-wrap: wrap;
+  border-radius: 12px;
+}
+.ps-resume button {
+  margin-left: auto;
+}
+.ps-session {
+  background: white;
+  border: 1px solid var(--pr-line);
+  border-radius: 13px;
+  padding: 8px 16px;
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  box-shadow: 0 2px 12px #19325709;
+}
+.ps-session b {
+  font-size: 16px;
+}
+.ps-session .pr-actions {
+  gap: 8px;
+}
+.ps-clock {
+  color: var(--pr-blue);
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.ps-clock.ps-end {
+  color: #b63529;
+}
+.ps-entry p {
+  font-size: 13px;
+  max-width: 600px;
+}
+@media (max-width: 960px) {
+  .ps-filter select {
+    flex: 1 1 0;
+  }
+  .pr-root .ps-filter input[type='search'] {
+    flex: 1 1 100%;
+  }
+  .ps-session {
+    top: 64px;
+  }
+}
+@media (max-width: 600px) {
+  .ps-nav {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .ps-nav button {
+    font-size: 13px;
+    gap: 4px;
+    padding: 9px 2px;
+  }
+  .ps-files,
+  .ps-start,
+  .ps-summary,
+  .ps-entry,
+  .ps-card,
+  .ps-books {
+    padding: 14px;
+  }
+  .ps-doc {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .ps-filter,
+  .ps-stack,
+  .ps-grid {
+    gap: 10px;
+  }
+  .ps-filter select {
+    font-size: 13px;
+    padding: 8px 3px;
+  }
+  .ps-files .pr-row {
+    gap: 5px;
+  }
+  .ps-start .pr-actions,
+  .ps-entry .pr-actions {
+    width: 100%;
+  }
+  .ps-start .pr-actions button,
+  .ps-entry .pr-actions button {
+    flex: 1 1 auto;
+  }
+  .ps-session {
+    top: 56px;
+    padding: 6px 10px;
+    gap: 0;
+  }
+  .ps-session b {
+    font-size: 14px;
+  }
+  .ps-session .pr-actions:first-child {
+    flex: 1 1 auto;
+    gap: 4px;
+  }
+  .ps-session .pr-actions:last-child {
+    margin-left: auto;
+  }
+  .ps-clock {
+    font-size: 17px;
+  }
+}
+@media (max-width: 359px) {
+  .ps-nav button svg:not(.pr-graph) {
+    display: none;
+  }
+  .ps-filter {
+    gap: 5px;
+  }
+  .ps-filter select {
+    font-size: 12px;
+  }
+}
