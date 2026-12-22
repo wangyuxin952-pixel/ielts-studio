@@ -16,12 +16,12 @@ test('free publications and self-supplied books have distinct, valid routes and 
   for (const paper of papers) {
     const doc = docs[paper.doc]
     assert.ok(doc && materials(paper).every((id) => docs[id]))
-    if (paper.doc === 'c8') {
+    if (['c8', 'c9'].includes(paper.doc)) {
       assert.equal(paper.source, '剑桥套题')
       assert.ok(paper.pages.every((page) => page > 0 && page <= doc.pages))
       assert.ok(
         [...(paper.transcriptPages || []), ...(paper.answerPages || [])].every(
-          (page) => page > 0 && page <= docs.c8key.pages
+          (page) => page > 0 && page <= docs[paper.doc + 'key'].pages
         )
       )
     } else if (paper.source === '剑桥套题') {
@@ -45,7 +45,7 @@ test('free publications and self-supplied books have distinct, valid routes and 
   )
   assert.equal(papers.filter((p) => p.kind === 'writing' && p.source === '退役真题').length, 4)
   assert.equal(papers.filter((p) => p.doc === 'rskills').length, 13)
-  const pieces = papers.filter((p) => p.group === '分篇练习')
+  const pieces = papers.filter((p) => p.group === '分篇练习' && p.doc === 'rtext')
   assert.deepEqual(
     pieces.map((p) => [p.first, p.last]),
     [
@@ -54,7 +54,9 @@ test('free publications and self-supplied books have distinct, valid routes and 
       [27, 40],
     ]
   )
-  for (const paper of papers.filter((p) => p.answerPages && p.kind !== 'speaking' && p.doc !== 'c8')) {
+  for (const paper of papers.filter(
+    (p) => p.answerPages && p.kind !== 'speaking' && p.source !== '剑桥套题'
+  )) {
     assert.ok(!paper.pages.some((page) => paper.answerPages.includes(page)))
   }
 })

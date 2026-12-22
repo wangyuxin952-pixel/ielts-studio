@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Check, ChevronLeft, ChevronRight, Flag, X } from 'lucide-react'
 import { Dialog } from './ui'
+import { c9Block, c9Hint, c9Options, c9Pages, c9Warning } from './cambridge9'
 import { c8Pages, c8Options, c8Hint, c8Warning } from './cambridge8'
 import { paperFile } from './pdfFiles'
 import PaperAudio from './PaperAudio'
 import PaperPdf, { readPages } from './PaperPdf'
-import type { Paper, PaperProps } from './papers'
+import { isBook, type Paper, type PaperProps } from './papers'
 import {
   gradeStats,
   markAnswers,
   parseAnswerKey,
+  selectAnswers,
   questionRange,
   type AnswerKey,
   type Marks,
@@ -24,6 +26,7 @@ const letters = (count: number) => Array.from('ABCDEFGHI'.slice(0, count))
 // Page numbers and response formats are metadata. Question text and keys stay in the source document.
 function materials(paper: Paper, n: number): { text?: number[]; questions?: number[]; passage?: number } {
   if (paper.doc === 'c8') return c8Pages(paper, n)
+  if (paper.doc === 'c9') return c9Pages(paper, n)
   if (paper.doc === 'lfull') {
     const part = Math.ceil(n / 10)
     const section = [4, 5, 6].map((x) => x + 3 * (part - 1))
@@ -52,6 +55,7 @@ function materials(paper: Paper, n: number): { text?: number[]; questions?: numb
 
 function options(paper: Paper, n: number) {
   if (paper.doc === 'c8') return c8Options(paper, n)
+  if (paper.doc === 'c9') return c9Options(paper, n)
   if (paper.doc === 'lfull') {
     if ((n >= 11 && n <= 20) || n === 31 || n === 32) return letters(3)
     if (n === 25 || n === 26) return letters(5)
@@ -90,6 +94,7 @@ function options(paper: Paper, n: number) {
 
 function hint(paper: Paper, n: number) {
   if (paper.doc === 'c8') return c8Hint(paper, n)
+  if (paper.doc === 'c9') return c9Hint(paper, n)
   if (paper.kind === 'listening') return '按题目要求填写，注意拼写和字数'
   if (paper.doc === 'rtext') {
     if (n >= 7 && n <= 13) return '限填一个单词'
@@ -107,18 +112,17 @@ function useReadingKey(owner: string, paper: Paper, done: boolean) {
   const [pdfKey, setPdfKey] = useState<AnswerKey>()
   const [message, setMessage] = useState('')
   const [version, refresh] = useState(0)
-  const keyDoc =
-    paper.doc === 'c8'
-      ? 'c8key'
-      : paper.doc === 'lfull'
-        ? 'lkey'
-        : paper.doc === 'lsample'
-          ? 'lsample'
-          : paper.doc === 'rtext'
-            ? 'rkey'
-            : paper.doc === 'rskills'
-              ? 'rskills'
-              : undefined
+  const keyDoc = isBook(paper.doc)
+    ? paper.doc + 'key'
+    : paper.doc === 'lfull'
+      ? 'lkey'
+      : paper.doc === 'lsample'
+        ? 'lsample'
+        : paper.doc === 'rtext'
+          ? 'rkey'
+          : paper.doc === 'rskills'
+            ? 'rskills'
+            : undefined
   useEffect(() => {
     if (!done || !keyDoc) return
     let active = true
@@ -130,7 +134,11 @@ function useReadingKey(owner: string, paper: Paper, done: boolean) {
     setPdfKey(undefined)
     setMessage('正在核对本机答案…')
     async function getKey(doc: string) {
-      if (doc === 'c8key') return (await paperFile(owner, doc))?.keys?.[paper.id]
+      if (isBook(paper.doc)) {
+        const table = (await paperFile(owner, doc))?.keys?.[paper.keyId || paper.id]
+        if (!table || !paper.questionIds) return table
+        return selectAnswers(table, paper.questionIds)
+      }
       const pages = await readPages(owner, doc, paper.answerPages)
       return parseAnswerKey(
         pages.join('\n'),
@@ -146,7 +154,7 @@ function useReadingKey(owner: string, paper: Paper, done: boolean) {
         setMessage(
           key
             ? ''
-            : keyDoc === 'c8key'
+            : isBook(paper.doc)
               ? '可在真题训练导入带判分数据的个人资料包，或打开答案册自行核对。'
               : '答案页未能完整识别，请对照原件手动判分。'
         )
@@ -165,18 +173,22 @@ function useReadingKey(owner: string, paper: Paper, done: boolean) {
 function PasteKey({
   first,
   last,
+  ids,
   apply,
   close,
 }: {
   first: number
   last: number
+  ids: number[]
   apply: (key: AnswerKey) => void
   close: () => void
 }) {
+  const gaps = ids.length !== last - first + 1
   const [raw, setRaw] = useState('')
   const [error, setError] = useState(false)
   function submit() {
-    const key = parseAnswerKey(raw, first, last)
+    const all = parseAnswerKey(raw, first, last)
+    const key = all && selectAnswers(all, ids)
     if (key) apply(key)
     else setError(true)
   }
@@ -184,7 +196,8 @@ function PasteKey({
     <Dialog title="按参考答案核对" close={close}>
       <div className="pread-dialog">
         <p>
-          第 {first}–{last} 题，每行一题，按顺序粘贴或注明题号。可接受的不同写法用「 / 」隔开。
+          {gaps && '请粘贴完整的 40 题答案，系统只核对有题面的 33 题。'}第 {first}–{last}{' '}
+          题，每行一题，按顺序粘贴或注明题号。可接受的不同写法用「 / 」隔开。
         </p>
         <small>
           若两题顺序不限，合写成一行，例如「{first} &amp; {first + 1} X, Y」。
@@ -210,7 +223,7 @@ function PasteKey({
         <div className="pr-actions">
           <button onClick={close}>取消</button>
           <button className="pr-primary" disabled={!raw.trim()} onClick={submit}>
-            核对 {last - first + 1} 题
+            核对 {ids.length} 题
           </button>
         </div>
       </div>
@@ -229,8 +242,9 @@ function ReadingSession(props: PaperProps) {
   const { values } = attempt
   const first = paper.first ?? 1,
     last = paper.last ?? 40
-  const ids = questionRange(first, last)
+  const ids = paper.questionIds || questionRange(first, last)
   const n = ids.includes(values.cursor) ? values.cursor : first
+  const block = c9Block(paper, n)
   const done = Boolean(attempt.done)
   const answers: Responses = values.answers || {}
   const flags: Marks = values.flags || {}
@@ -254,6 +268,8 @@ function ReadingSession(props: PaperProps) {
   const { passage, text, questions } = materials(paper, n)
   const choices = options(paper, n)
   const pair =
+    (paper.id === 'c9-1-l' && (n === 19 || n === 20)) ||
+    (paper.id === 'c9-4-l' && (n === 5 || n === 6)) ||
     paper.id === 'r-s7' ||
     paper.id === 'l-s3' ||
     (paper.id === 'l-s1' && (n === 6 || n === 7)) ||
@@ -280,7 +296,7 @@ function ReadingSession(props: PaperProps) {
   })
 
   function go(i: number, scroll = false) {
-    if (i < first || i > last) return
+    if (!ids.includes(i)) return
     patch({ cursor: i })
     if (scroll) entry.current?.scrollIntoView({ block: 'nearest' })
   }
@@ -297,9 +313,19 @@ function ReadingSession(props: PaperProps) {
     patch({ overrides: next })
   }
 
+  const byType = new Map<string, number[]>()
+  if (done && checked === total && block) {
+    for (const id of ids) {
+      const type = c9Block(paper, id)!.type
+      if (!byType.has(type)) byType.set(type, [])
+      byType.get(type)!.push(id)
+    }
+  }
+
   return (
     <div className="pread">
       {listening && <PaperAudio {...props} />}
+      {c9Warning(paper, n) && <p className="ps-alert">{c9Warning(paper, n)}</p>}
       {c8Warning(paper, n) && <p className="ps-alert">{c8Warning(paper, n)}</p>}
       {done && paper.transcriptPages && (
         <section className="pr-panel pread-result">
@@ -313,7 +339,7 @@ function ReadingSession(props: PaperProps) {
             <PaperPdf
               {...pdfProps}
               positionKey={paper.id + '-script'}
-              doc={paper.doc === 'c8' ? 'c8key' : paper.doc}
+              doc={isBook(paper.doc) ? paper.doc + 'key' : paper.doc}
               pages={paper.transcriptPages}
             />
           )}
@@ -336,12 +362,29 @@ function ReadingSession(props: PaperProps) {
             <div className="pr-actions">
               {keyDoc && (
                 <button className="pr-small" aria-expanded={showKey} onClick={() => setShowKey(!showKey)}>
-                  {showKey ? '收起答案页' : pdfKey || keyDoc === 'c8key' ? '查看答案页' : '导入答案 PDF'}
+                  {showKey ? '收起答案页' : pdfKey || isBook(paper.doc) ? '查看答案页' : '导入答案 PDF'}
                 </button>
               )}
               <button onClick={() => setDialog('paste')}>粘贴参考答案</button>
             </div>
           </div>
+          {byType.size > 1 && (
+            <div className="pr-actions ps-breakdown" aria-label="分题型正确数">
+              <small>按题型复盘</small>
+              {Array.from(byType, ([type, group]) => {
+                const errors = group.filter((id) => !marks[id])
+                return (
+                  <button
+                    key={type}
+                    className="pr-small"
+                    onClick={() => jump(errors.length ? errors : group)}
+                  >
+                    {type} {group.length - errors.length}/{group.length}
+                  </button>
+                )
+              })}
+            </div>
+          )}
           {manual ? (
             <div className="pr-actions">
               <small>{pasted ? '已按粘贴内容判分。' : '保留了上次判分结果。再次粘贴可查看参考答案。'}</small>
@@ -393,7 +436,7 @@ function ReadingSession(props: PaperProps) {
         <section className={'pr-panel pread-source' + (questions && side !== 'text' ? ' pread-hide' : '')}>
           <h3>
             {passage
-              ? (listening ? 'Part ' : /^c8-[ab]-/.test(paper.id) ? 'Section ' : 'Passage ') + passage
+              ? (listening ? 'Part ' : /^c[89]-[ab]-/.test(paper.id) ? 'Section ' : 'Passage ') + passage
               : listening
                 ? '听力题目'
                 : questions
@@ -405,7 +448,9 @@ function ReadingSession(props: PaperProps) {
         <section className="pr-panel pread-answer">
           {questions && (
             <div className={'pread-source' + (side !== 'questions' ? ' pread-hide' : '')}>
-              <h3>题目 · 第 {n} 题</h3>
+              <h3>
+                {block?.type || '题目'} · 第 {n} 题
+              </h3>
               <PaperPdf
                 {...pdfProps}
                 positionKey={paper.id + '-questions'}
@@ -500,6 +545,7 @@ function ReadingSession(props: PaperProps) {
               </>
             ) : choices ? (
               <>
+                {block?.hint && <small>{block.hint}</small>}
                 {pair && <small>本组选择两项，每个题号选一项。</small>}
                 <div className="pr-actions pread-choices" role="group" aria-label={'第 ' + n + ' 题答案'}>
                   {choices.map((choice) => (
@@ -525,15 +571,15 @@ function ReadingSession(props: PaperProps) {
                 placeholder={hint(paper, n)}
                 onChange={(e) => respond(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) go(n + 1)
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) go(ids[ids.indexOf(n) + 1])
                 }}
               />
             )}
             <div className="pr-row">
-              <button disabled={n === first} onClick={() => go(n - 1)}>
+              <button disabled={n === first} onClick={() => go(ids[ids.indexOf(n) - 1])}>
                 <ChevronLeft /> 上一题
               </button>
-              <button disabled={n === last} onClick={() => go(n + 1)}>
+              <button disabled={n === last} onClick={() => go(ids[ids.indexOf(n) + 1])}>
                 下一题 <ChevronRight />
               </button>
             </div>
@@ -632,6 +678,7 @@ function ReadingSession(props: PaperProps) {
       )}
       {done && dialog === 'paste' && (
         <PasteKey
+          ids={ids}
           first={first}
           last={last}
           close={() => setDialog(undefined)}

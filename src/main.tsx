@@ -660,7 +660,9 @@ async function boot() {
       root.className = ''
       root.textContent = ''
     }
-    if (!location.hash) location.hash = 'listening/papers'
+    if (!location.hash) {
+      location.hash = blocks[0].dataset.localPack === 'c9' ? 'reading/papers/c9' : 'listening/papers'
+    }
   }
   createRoot(root).render(<App />)
 }

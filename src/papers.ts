@@ -1,6 +1,9 @@
+import { cambridge9 } from './cambridge9.ts'
 import { cambridge8 } from './cambridge8.ts'
 // Public metadata only. The source files, page annotations and answer keys stay on the device.
 export const docs: Record<string, { title: string; url: string; pages?: number }> = {
+  c9: { title: '剑桥雅思 9 · 题册', url: '', pages: 117 },
+  c9key: { title: '剑桥雅思 9 · 答案与听力原文', url: '', pages: 44 },
   c8: { title: '剑桥雅思 8 · 题册', url: '', pages: 120 },
   c8key: { title: '剑桥雅思 8 · 答案与听力原文', url: '', pages: 44 },
   lfull: {
@@ -85,6 +88,10 @@ export type Paper = {
   minutes?: number
   pages?: number[]
   answerPages?: number[]
+  // A partial scan can omit a range in the middle of a paper.
+  questionIds?: number[]
+  keyId?: string
+  skills?: string[]
   first?: number
   last?: number
   part?: number
@@ -209,6 +216,7 @@ export const papers: Paper[] = [
     })
   ),
   ...cambridge8,
+  ...cambridge9,
   ...retiredSpeaking.map(
     (title, i): Paper => ({
       id: 's-card-' + (i + 1),
@@ -354,9 +362,11 @@ for (const book of [20, 21]) {
     }
   }
 }
+export const localBooks = ['c8', 'c9']
+export const isBook = (doc: string) => localBooks.includes(doc)
 export const materials = (paper: Paper) =>
-  paper.doc === 'c8' && paper.kind !== 'speaking'
-    ? ['c8', 'c8key']
+  isBook(paper.doc) && paper.kind !== 'speaking'
+    ? [paper.doc, paper.doc + 'key']
     : paper.doc === 'lfull'
       ? ['lfull', 'lkey']
       : paper.doc === 'rtext'

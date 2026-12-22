@@ -155,7 +155,7 @@ function Source(props: Props) {
           <strong>{source.title}</strong>
           <p>
             {!source.url
-              ? '导入剑桥 8 资料包或对应的扫描版 PDF 即可看题。'
+              ? '导入对应册的个人资料包或扫描版 PDF 即可看题。'
               : source.pages
                 ? '下载官方 PDF 后导入，系统会定位到练习页。'
                 : '导入你已合法取得的 PDF，按书中题目设置对应页码。'}

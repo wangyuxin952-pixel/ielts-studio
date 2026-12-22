@@ -339,6 +339,10 @@ const choices: Record<string, [from: number, to: number, options: string][]> = {
 }
 export function c8Options(paper: Paper, n: number): string[] | undefined {
   const options = choices[paper.id]?.find(([from, to]) => n >= from && n <= to)?.[2]
+  return choiceLabels(options)
+}
+
+export function choiceLabels(options?: string) {
   if (!options) return
   if (options === 'tf') return ['TRUE', 'FALSE', 'NOT GIVEN']
   if (options === 'yn') return ['YES', 'NO', 'NOT GIVEN']

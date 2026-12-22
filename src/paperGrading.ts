@@ -202,3 +202,10 @@ export function gradeStats(ids: number[], marks: Marks) {
   const wrong = checked.filter((n) => !marks[n])
   return { total: ids.length, checked: checked.length, correct: checked.length - wrong.length, wrong }
 }
+
+// Keep a drill's original numbering. Never grade part of an unordered group.
+export function selectAnswers(table: AnswerKey, ids: number[]): AnswerKey | undefined {
+  const active = new Set(ids)
+  if (!ids.every((n) => table[n]?.ids.every((i) => active.has(i)))) return
+  return Object.fromEntries(ids.map((id) => [id, table[id]]))
+}

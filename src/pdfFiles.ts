@@ -205,7 +205,26 @@ const editions: Record<string, [string, RegExp]> = {
   w16: ['14d1681bc4a64ac4a3e11bc7e61f7a83', /20243.*comparabilityofieltsacademic/],
 }
 
+// Two different answer volumes have 44 pages. Never infer an edition from size alone.
+const scans: Record<string, string> = {
+  c8: '21021df32756d1219be86060afe77df2',
+  c8key: '6def1f2c791fa5e613d4230816fc5113',
+  c9: 'ef3475d16e7a0aa20cdb5c1c07cc7e74',
+  c9key: '892ee5cab629ea3cb93f23e70a40cbf6',
+}
+
+function namedScan(filename: string, count: number) {
+  const edition = /(?:剑桥|雅思|cambridge|ielts)\D*0?([89])(?!\d)/i.exec(filename)?.[1]
+  if (!edition) return
+  const id = 'c' + edition + (count === 44 ? 'key' : '')
+  return count === docs[id].pages ? id : undefined
+}
+
 async function identify(pdf: PDFDocumentProxy) {
+  const scan = Object.keys(scans).find(
+    (id) => docs[id].pages === pdf.numPages && scans[id] === pdf.fingerprints[0]
+  )
+  if (scan) return scan
   const entries = Object.entries(editions).filter(([id]) => docs[id]?.pages === pdf.numPages)
   if (!entries.length) return
   const direct = entries.find(([, [id]]) => pdf.fingerprints[0] === id)
@@ -226,13 +245,7 @@ async function inspect(file: File): Promise<FileInfo> {
     const pdf = await openPdf(file)
     try {
       return {
-        match:
-          (await identify(pdf.document)) ||
-          (pdf.document.numPages === 120 && /(?:剑桥|cambridge|ielts).*?0?8/i.test(file.name)
-            ? 'c8'
-            : pdf.document.numPages === 44 && /(?:剑桥|cambridge|ielts).*?0?8/i.test(file.name)
-              ? 'c8key'
-              : undefined),
+        match: (await identify(pdf.document)) || namedScan(file.name, pdf.document.numPages),
         fingerprint: pdf.document.fingerprints[0] || crypto.randomUUID(),
         count: pdf.document.numPages,
       }
@@ -253,7 +266,7 @@ export async function importPdf(owner: string, doc: string, file: File) {
   const { count, fingerprint, match } = await inspect(file)
   if (match && match !== doc)
     throw new Error('这份 PDF 对应「' + docs[match].title + '」，请选用匹配的资料。')
-  const verified = match === doc || ((doc === 'c8' || doc === 'c8key') && count === docs[doc].pages)
+  const verified = scans[doc] ? scans[doc] === fingerprint && count === docs[doc].pages : match === doc
   if (
     !verified &&
     docs[doc].pages &&
@@ -295,8 +308,8 @@ export async function fetchOfficial(owner: string, doc: string) {
 // A local package is data only. Its manifest has a bounded length, no executable
 // markup, URLs or file paths. Validate everything before a single atomic commit.
 type Keys = Record<string, AnswerKey>
-function validateKeys(keys: Keys) {
-  const expected = papers.filter((p) => p.doc === 'c8' && p.first).map((p) => p.id)
+function validateKeys(keys: Keys, book: string) {
+  const expected = [...new Set(papers.filter((p) => p.doc === book && p.first).map((p) => p.keyId || p.id))]
   if (!keys || Object.keys(keys).length !== expected.length) return false
   return expected.every((id) => {
     const rows = keys[id]
@@ -325,12 +338,13 @@ function validateKeys(keys: Keys) {
 export async function importPack(owner: string, pack: Blob, report: (msg: string) => void) {
   const invalid = new Error('资料包不完整或版本不符，请重新选择 .ielts 文件。')
   const header = await pack.slice(0, 16).text()
-  if (!/^IELTS01-[0-9]{8}$/.test(header)) throw invalid
+  if (!/^IELTS0[12]-[0-9]{8}$/.test(header)) throw invalid
+  const book = header.startsWith('IELTS02-') ? 'c9' : 'c8'
   const size = Number(header.slice(8))
   if (!size || size > 300000) throw invalid
   let pos = 16 + size
   const manifest = JSON.parse(await pack.slice(16, pos).text())
-  if (!validateKeys(manifest.keys) || !Array.isArray(manifest.entries)) throw invalid
+  if (!validateKeys(manifest.keys, book) || !Array.isArray(manifest.entries)) throw invalid
   const inputs = new Map<string, Blob>()
   for (const entry of manifest.entries) {
     const { id, bytes } = entry
@@ -339,8 +353,8 @@ export async function importPack(owner: string, pack: Blob, report: (msg: string
     inputs.set(id, pack.slice(pos, pos + bytes))
     pos += bytes
   }
-  const ids = ['c8', 'c8key', 'lfull', 'lkey', 'lsample']
-  const audio = papers.filter((p) => p.audioUrl)
+  const ids = book === 'c9' ? ['c9', 'c9key'] : ['c8', 'c8key', 'lfull', 'lkey', 'lsample']
+  const audio = papers.filter((p) => p.audioUrl && ids.includes(p.doc))
   if (pos !== pack.size || inputs.size !== ids.length + audio.length) throw invalid
   const updates = new Map<string, PaperFile>()
   const changed: string[] = []
@@ -350,7 +364,8 @@ export async function importPack(owner: string, pack: Blob, report: (msg: string
     report('正在核对' + docs[doc].title)
     const file = new File([blob], doc + '.pdf', { type: 'application/pdf' })
     const { fingerprint, count, match } = await inspect(file)
-    if (count !== docs[doc].pages || (doc.startsWith('l') && match !== doc)) throw invalid
+    if (count !== docs[doc].pages || match !== doc || (scans[doc] && scans[doc] !== fingerprint))
+      throw invalid
     const old = await paperFile(owner, doc)
     if (old && old.fingerprint !== fingerprint) changed.push(docs[doc].title)
     const audioFiles: Record<string, Blob> = {}
@@ -366,7 +381,7 @@ export async function importPack(owner: string, pack: Blob, report: (msg: string
       fingerprint,
       count,
       verified: true,
-      keys: doc === 'c8key' ? manifest.keys : undefined,
+      keys: doc === book + 'key' ? manifest.keys : undefined,
       audio: audioFiles,
     })
   }
@@ -382,4 +397,5 @@ export async function importPack(owner: string, pack: Blob, report: (msg: string
     return files.count()
   })
   window.dispatchEvent(new Event('paperfiles'))
+  return book
 }

@@ -18,6 +18,7 @@ import {
 import PaperOral from './PaperOral'
 import PaperReading from './PaperReading'
 import { detectPdf, importPdf, removePdf, hasPdf, importPack, fetchOfficial } from './pdfFiles'
+import { c9Warning } from './cambridge9'
 import { c8Warning } from './cambridge8'
 import { uid } from './model'
 import {
@@ -25,6 +26,8 @@ import {
   attemptKey,
   docs,
   favKey,
+  isBook,
+  localBooks,
   materials,
   papers,
   updateAttempt,
@@ -92,7 +95,7 @@ function Materials({
   const [status, message] = useState('')
   const [expanded, toggle] = useState(expand)
   const count = items.filter((id) => files.includes(id)).length
-  const local = items[0] === 'c8'
+  const local = isBook(items[0])
   const official = items.filter(
     (id) => id.startsWith('l') && docs[id].url.startsWith('https://ielts.org/cdn/') && !files.includes(id)
   )
@@ -119,12 +122,17 @@ function Materials({
     setBusy(true)
     const issues: string[] = []
     let saved = 0
+    const imported: string[] = []
     for (const file of list) {
       message('正在识别 ' + file.name)
       try {
         if (!specific && /\.ielts$/i.test(file.name)) {
-          await importPack(owner, file, message)
-          saved += 5
+          const book = await importPack(owner, file, message)
+          imported.push(
+            book === 'c9'
+              ? '剑桥 9 已导入。听读可自动判分，口语和写作已就绪。'
+              : '剑桥 8 和官方听力已导入，含判分数据和 9 段官方录音。'
+          )
           continue
         }
         const doc = specific || (await detectPdf(file))
@@ -141,16 +149,7 @@ function Materials({
       }
     }
     message(
-      [
-        saved === 5 && list.length === 1
-          ? '剑桥 8 和官方听力已导入，含判分数据和 9 段官方录音。'
-          : saved
-            ? '已保存 ' + saved + ' 份资料到本机。'
-            : '',
-        ...issues,
-      ]
-        .filter(Boolean)
-        .join(' ')
+      [...imported, saved ? '已保存 ' + saved + ' 份资料到本机。' : '', ...issues].filter(Boolean).join(' ')
     )
     setBusy(false)
   }
@@ -200,7 +199,11 @@ function Materials({
         <>
           <p>
             {local
-              ? '剑桥 8 支持 120 页题册和 44 页答案册。导入个人资料包后可按扫描版答案自动核对。'
+              ? '剑桥 ' +
+                items[0].slice(1) +
+                ' 使用 ' +
+                docs[items[0]].pages +
+                ' 页题册和 44 页答案册。自动判分请导入个人资料包。'
               : docs[items[0]].pages
                 ? '点击「官方 PDF」下载原文件，导入一次即可在这里看题。'
                 : '可用自备纸质书或导入已有的教材 PDF，练习时自行选择对应页码。'}
@@ -267,7 +270,7 @@ function Fav({ p, paper }: { p: PaperContext; paper: Paper }) {
 }
 
 function meta(paper: Paper) {
-  const n = paper.first && paper.last ? paper.last - paper.first + 1 : 0
+  const n = paper.questionIds?.length ?? (paper.first && paper.last ? paper.last - paper.first + 1 : 0)
   return [paper.topic, n && n + ' 题', paper.minutes && paper.minutes + ' 分钟'].filter(Boolean).join(' · ')
 }
 
@@ -300,6 +303,8 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     [source, pick] = useState(''),
     [status, show] = useState(''),
     [query, search] = useState('')
+  const [division, setDivision] = useState('')
+  const [skill, setSkill] = useState('')
   const [logTab, selectTab] = useState('全部')
   const files = useFiles(p.userKey)
   useEffect(() => {
@@ -307,7 +312,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
-  const [, view, item] = route.split('/')
+  const [, view, item, mode] = route.split('/')
   const tab = view === 'papers' || view === 'history' ? view : ''
   const go = (path: string) => {
     location.hash = kind + (path ? '/' + path : '')
@@ -327,25 +332,68 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     else setup(paper)
   }
   const history = (paper: Paper) => records.filter((a) => a.paperId === paper.id && !!a.done)
-  const only8 = item === 'c8'
-  const collection = catalog.filter((paper) => {
-    if (filter && paper.group !== filter) return false
-    if (!only8 && source && paper.source !== source) return false
+  const book = isBook(item) ? item : ''
+  const nineReading = book === 'c9' && kind === 'reading'
+  const modes = [
+    { slug: '', name: '整套练习' },
+    { slug: 'passages', name: '分篇练习' },
+    { slug: 'skills', name: '题型专项' },
+  ]
+  const active = modes.find((m) => mode === m.slug) || modes[0]
+  const nine = catalog.filter((paper) => paper.doc === 'c9')
+  const inDivision = (paper: Paper) => !division || (division === 'G') === /^c9-[ab]-/.test(paper.id)
+  const drills = nine.filter((paper) => paper.group === '题型专项' && inDivision(paper))
+  const skillList = [...new Set(drills.flatMap((paper) => paper.skills || []))]
+  const visible = catalog.filter((paper) => {
+    if (book && paper.doc !== book) return false
+    if (nineReading)
+      return (
+        paper.group === active.name &&
+        inDivision(paper) &&
+        (active.slug !== 'skills' || !skill || !!paper.skills?.includes(skill))
+      )
+    return !(paper.doc === 'c9' && paper.keyId && paper.id !== paper.keyId)
+  })
+  const collection = visible.filter((paper) => {
+    if (!nineReading && filter && paper.group !== filter) return false
+    if (!book && source && paper.source !== source) return false
     if (status === '未开始' && records.some((a) => a.paperId === paper.id)) return false
     if (status === '进行中' && !current(paper)) return false
     if (status === '已完成' && !history(paper).length) return false
     if (status === '已收藏' && !favorite(paper)) return false
-    return [paper.title, paper.topic, paper.group, paper.source, docs[paper.doc].title]
+    return [
+      paper.title,
+      paper.topic,
+      paper.group,
+      paper.source,
+      docs[paper.doc].title,
+      ...(paper.skills || []),
+    ]
       .join(' ')
       .toLowerCase()
       .includes(query.trim().toLowerCase())
   })
-  const cam8 = collection.filter((paper) => paper.doc === 'c8')
-  const free = only8 ? [] : collection.filter((paper) => paper.source !== '剑桥套题')
-  const books = only8 ? [] : collection.filter((paper) => paper.source === '剑桥套题' && paper.doc !== 'c8')
-  const items = only8
-    ? ['c8', 'c8key']
-    : [...new Set(catalog.filter((item) => item.source !== '剑桥套题').flatMap(materials)), 'c8', 'c8key']
+  const local = collection.filter((paper) => isBook(paper.doc))
+  const free = collection.filter((paper) => paper.source !== '剑桥套题')
+  const books = collection.filter((paper) => paper.source === '剑桥套题' && !isBook(paper.doc))
+  const items = book
+    ? [book, book + 'key']
+    : [
+        ...new Set(catalog.filter((item) => item.source !== '剑桥套题').flatMap(materials)),
+        ...localBooks.flatMap((id) => [id, id + 'key']),
+      ]
+  function clear() {
+    choose('')
+    pick('')
+    show('')
+    search('')
+    setDivision('')
+    setSkill('')
+  }
+  function backTo(paper: Paper) {
+    const sub = paper.group === '分篇练习' ? '/passages' : paper.group === '题型专项' ? '/skills' : ''
+    go(isBook(paper.doc) ? 'papers/' + paper.doc + sub : 'papers')
+  }
   function start(paper: Paper, mode: PaperAttempt['mode']) {
     const pending = current(paper)
     if (pending) return open(pending)
@@ -375,6 +423,16 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
         </div>
         <h3>{paper.title}</h3>
         <p>{meta(paper)}</p>
+        {paper.skills && paper.group !== '题型专项' && (
+          <div className="ps-tags">
+            {paper.skills.map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+        )}
+        {paper.questionIds && paper.id === paper.keyId && paper.questionIds.length < 40 && (
+          <small className="ps-missing">扫描缺页 · 仅计可见题目</small>
+        )}
         <div className="pr-row ps-foot">
           {last ? (
             <button className="ps-flat" onClick={() => open(last)}>
@@ -447,7 +505,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
       <div className="ps-stack" key={a.id}>
         <div className="pr-row ps-session">
           <div className="pr-actions">
-            <button className="ps-flat" onClick={() => go('papers')}>
+            <button className="ps-flat" onClick={() => backTo(paper)}>
               <ArrowLeft />
               题库
             </button>
@@ -484,7 +542,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     return (
       <div className="ps-stack" key={paper.id}>
         <div className="pr-row">
-          <button className="ps-flat" onClick={() => go('papers')}>
+          <button className="ps-flat" onClick={() => backTo(paper)}>
             <ArrowLeft />
             返回题库
           </button>
@@ -505,6 +563,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
                 ' 页'}
           </p>
         </div>
+        {c9Warning(paper) && <p className="ps-alert">{c9Warning(paper)}</p>}
         {c8Warning(paper) && <p className="ps-alert">{c8Warning(paper)}</p>}
         {paper.kind === 'listening' && (
           <p className="ps-info">
@@ -555,14 +614,22 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     )
   }
   function library() {
-    const pending = records.find((a) => !a.done)
-    const pool = free.length ? free : cam8.length ? cam8 : books
+    const pending = records.find((a) => !a.done && (!book || findPaper(a.paperId)?.doc === book))
+    const pool = free.length ? free : local.length ? local : books
     return (
       <div className="ps-stack">
         <div className="pr-row">
           <div>
-            <h2>真题与官方样题</h2>
-            <p>{only8 ? '题册和答案册按试卷配对。听力录音需另行导入，原文可在交卷后查看。' : tips[kind]}</p>
+            <h2>{book ? '剑桥雅思 ' + book.slice(1) : '真题与官方样题'}</h2>
+            <p>
+              {nineReading
+                ? '学术类 4 套，培训类 2 套。选一篇阅读，也可以集中练习某种题型。'
+                : book && kind === 'listening'
+                  ? '录音需另行导入，听力原文可在交卷后查看。'
+                  : book
+                    ? '按试卷选择练习，作答进度会自动保存。'
+                    : tips[kind]}
+            </p>
           </div>
           {kind === 'speaking' && (
             <button
@@ -576,30 +643,22 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
         </div>
         <div className="pr-row ps-shelf">
           <div className="pr-tabs">
-            <button
-              className={!only8 ? 'selected' : ''}
-              onClick={() => {
-                choose('')
-                pick('')
-                search('')
-                show('')
-                go('papers')
-              }}
-            >
-              全部题库
-            </button>
-            <button
-              className={only8 ? 'selected' : ''}
-              onClick={() => {
-                choose('')
-                pick('')
-                search('')
-                show('')
-                go('papers/c8')
-              }}
-            >
-              剑桥 8 {files.includes('c8') ? '· 已导入' : ''}
-            </button>
+            {['', ...localBooks].map((id) => (
+              <button
+                key={id}
+                aria-pressed={id === book}
+                className={id === book ? 'selected' : ''}
+                onClick={() => {
+                  clear()
+                  go(id ? 'papers/' + id : 'papers')
+                }}
+              >
+                {id ? '剑桥 ' + id.slice(1) : '全部题库'}
+                {id && files.includes(id) && files.includes(id + 'key') && (
+                  <Check className="ps-green" aria-label="已导入" />
+                )}
+              </button>
+            ))}
           </div>
           {kind === 'listening' && (
             <a
@@ -611,7 +670,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             </a>
           )}
         </div>
-        <Materials key={String(only8)} owner={p.userKey} files={files} items={items} />
+        <Materials key={book} owner={p.userKey} files={files} items={items} />
         {pending && (
           <div className="ps-resume">
             <Clock />
@@ -619,6 +678,25 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             <button className="ps-flat" onClick={() => open(pending)}>
               继续作答 <ChevronRight />
             </button>
+          </div>
+        )}
+        {nineReading && (
+          <div className="ps-modes" aria-label="阅读分类">
+            {modes.map(({ slug, name }) => (
+              <button
+                key={name}
+                aria-pressed={active.slug === slug}
+                onClick={() => {
+                  setSkill('')
+                  search('')
+                  show('')
+                  go('papers/c9' + (slug ? '/' + slug : ''))
+                }}
+              >
+                {name}
+                <span>{nine.filter((p) => p.group === name && inDivision(p)).length}</span>
+              </button>
+            ))}
           </div>
         )}
         <div className="ps-filter">
@@ -629,14 +707,41 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             value={query}
             onChange={(e) => search(e.target.value)}
           />
-          <select value={filter} aria-label="题型" onChange={(e) => choose(e.target.value)}>
-            <option value="">全部题型</option>
-            {[...new Set(catalog.map((p) => p.group))].sort().map((group) => (
-              <option key={group}>{group}</option>
-            ))}
-          </select>
+          {nineReading ? (
+            <>
+              <select
+                aria-label="考试类别"
+                value={division}
+                onChange={(e) => {
+                  setDivision(e.target.value)
+                  setSkill('')
+                }}
+              >
+                <option value="">全部类别</option>
+                <option value="A">学术类 A</option>
+                <option value="G">培训类 G</option>
+              </select>
+              {active.slug === 'skills' && (
+                <select aria-label="阅读题型" value={skill} onChange={(e) => setSkill(e.target.value)}>
+                  <option value="">全部题型</option>
+                  {skillList.map((type) => (
+                    <option key={type} value={type}>
+                      {type} · {drills.filter((d) => d.skills?.includes(type)).length} 组
+                    </option>
+                  ))}
+                </select>
+              )}
+            </>
+          ) : (
+            <select value={filter} aria-label="题型" onChange={(e) => choose(e.target.value)}>
+              <option value="">全部题型</option>
+              {[...new Set(visible.map((p) => p.group))].sort().map((group) => (
+                <option key={group}>{group}</option>
+              ))}
+            </select>
+          )}
           <select
-            style={only8 ? { display: 'none' } : undefined}
+            style={book ? { display: 'none' } : undefined}
             value={source}
             aria-label="来源"
             onChange={(e) => pick(e.target.value)}
@@ -654,21 +759,46 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
           </select>
         </div>
         {free.length > 0 && <div className="ps-grid">{free.map(card)}</div>}
-        {cam8.length > 0 && (
-          <>
-            <div className="pr-row">
-              <h3>剑桥雅思 8</h3>
-              <small>
-                {kind === 'listening'
-                  ? '4 套试题 · 录音需自备'
-                  : kind === 'reading' || kind === 'writing'
-                    ? '学术类与培训类'
-                    : '按 Part 练习'}
-              </small>
-            </div>
-            <div className="ps-grid">{cam8.map(card)}</div>
-          </>
-        )}
+        {localBooks.map((id) => {
+          const section = local.filter((p) => p.doc === id)
+          if (!section.length) return null
+          const count = section.reduce((n, p) => n + (p.questionIds?.length || 0), 0)
+          return (
+            <section key={id} className="ps-stack">
+              <div className="pr-row">
+                <h3>
+                  {nineReading
+                    ? skill && active.slug === 'skills'
+                      ? skill
+                      : active.name
+                    : '剑桥雅思 ' + id.slice(1)}
+                </h3>
+                {id === 'c9' && kind === 'reading' && !book ? (
+                  <button
+                    className="ps-flat"
+                    onClick={() => {
+                      clear()
+                      go('papers/c9/passages')
+                    }}
+                  >
+                    分篇与题型专项 <ChevronRight />
+                  </button>
+                ) : (
+                  <small>
+                    {nineReading
+                      ? section.length + ' 项 · ' + count + ' 题'
+                      : kind === 'listening'
+                        ? '录音需自备'
+                        : kind === 'speaking'
+                          ? '按 Part 练习'
+                          : '学术类与培训类'}
+                  </small>
+                )}
+              </div>
+              <div className="ps-grid">{section.map(card)}</div>
+            </section>
+          )
+        })}
         {books.length > 0 && (
           <details className="ps-books" open={free.length === 0} key={free.length ? 'extra' : 'main'}>
             <summary>
@@ -678,18 +808,10 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             <div className="ps-grid">{books.map(card)}</div>
           </details>
         )}
-        {!free.length && !books.length && !cam8.length && (
+        {!free.length && !books.length && !local.length && (
           <p className="ps-empty">
             没有匹配的练习。
-            <button
-              className="ps-flat"
-              onClick={() => {
-                choose('')
-                pick('')
-                show('')
-                search('')
-              }}
-            >
+            <button className="ps-flat" onClick={clear}>
               清空筛选
             </button>
           </p>
