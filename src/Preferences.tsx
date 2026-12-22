@@ -202,7 +202,9 @@ export default function Preferences({
                 {store.lastSync > 0 && (
                   <p className="hint">上次同步成功于 {new Date(store.lastSync).toLocaleString('zh-CN')}</p>
                 )}
-                <p>账号已连接。两库、笔记和训练记录会自动同步，口语录音、PDF 和页面标记仅保存在本机。</p>
+                <p>
+                  账号已连接。两库、笔记和训练记录会自动同步，口语录音、听力音频、PDF 和页面标记仅保存在本机。
+                </p>
                 <p className="hint">登录前添加的词仍留在此浏览器。确认账号后，可选择「合并访客记录」上传。</p>
                 <div className="row wrap">
                   <button className="sub" onClick={store.sync}>
@@ -259,7 +261,7 @@ export default function Preferences({
             数据与备份
           </h3>
           <p>
-            备份包含个人词汇、练习进度、答题记录、笔记和本机录音。资料 PDF
+            备份包含个人词汇、练习进度、答题记录、笔记和本机口语录音。听力音频、判分资料、PDF
             与页内标记不随备份迁移。文件未经加密，请妥善保管。
           </p>
           <div className="row wrap">

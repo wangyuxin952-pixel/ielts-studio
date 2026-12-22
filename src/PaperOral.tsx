@@ -53,7 +53,7 @@ function Workspace({ item, children }: { item: PaperProps; children: ReactNode }
                   aria-pressed={sample}
                   onClick={() => setSample(true)}
                 >
-                  {writing ? '考生答卷与考官点评' : '示例回答'}
+                  {writing ? (paper.doc === 'c8' ? '写作参考答卷' : '考生答卷与考官点评') : '示例回答'}
                 </button>
               </>
             ) : (
@@ -68,7 +68,7 @@ function Workspace({ item, children }: { item: PaperProps; children: ReactNode }
         <PaperPdf
           key={sample ? 'sample' : 'prompt'}
           owner={p.userKey}
-          doc={paper.doc}
+          doc={sample && paper.doc === 'c8' ? 'c8key' : paper.doc}
           promptOnly={!sample}
           promptNumber={paper.promptNumber}
           positionKey={paper.id}
@@ -91,7 +91,7 @@ function Workspace({ item, children }: { item: PaperProps; children: ReactNode }
               jump(material.current)
             }}
           >
-            ↑ 查看{writing ? '考生答卷与考官点评' : '示例回答'}
+            ↑ 查看{writing ? (paper.doc === 'c8' ? '写作参考答卷' : '考生答卷与考官点评') : '示例回答'}
           </button>
         )}
       </div>
@@ -133,7 +133,12 @@ function Reflection({ item }: { item: PaperProps }) {
     ? speakingCriteria
     : [
         paper.part === 1
-          ? ['任务完成', '写出概述并比较主要特征，数据或步骤准确']
+          ? [
+              '任务完成',
+              /^c8-[ab]-w1$/.test(paper.id)
+                ? '说明写信目的，逐项回应要求，保持恰当语气'
+                : '写出概述并比较主要特征，数据或步骤准确',
+            ]
           : ['任务回应', '回应所有问题，立场清楚，有理由和例子支撑'],
         ['连贯与衔接', '每段有中心，前后衔接自然'],
         ['词汇', '用词和搭配恰当，检查拼写'],
@@ -236,7 +241,13 @@ function WrittenResponse(item: PaperProps) {
               <textarea
                 aria-label="写作提纲"
                 readOnly={!!done}
-                placeholder={paper.part === 1 ? '记下总体特征、分组和关键比较…' : '列出立场、理由和例子…'}
+                placeholder={
+                  /^c8-[ab]-w1$/.test(paper.id)
+                    ? '写信目的、三项要求和语气…'
+                    : paper.part === 1
+                      ? '记下总体特征、分组和关键比较…'
+                      : '列出立场、理由和例子…'
+                }
                 value={outline}
                 onChange={(e) => patch({ outline: e.target.value })}
               />

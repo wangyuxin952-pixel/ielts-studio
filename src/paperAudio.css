@@ -1,0 +1,59 @@
+.pr-root .pa-audio {
+  gap: 10px;
+}
+.pa-audio h3,
+.pa-timed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pa-audio h3 svg {
+  color: var(--pr-blue);
+}
+.pa-audio .pr-actions a {
+  align-self: center;
+}
+.pa-caption {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pa-timed {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.pa-timed progress {
+  flex: 1 1 90px;
+  min-width: 50px;
+  height: 7px;
+  accent-color: var(--pr-blue);
+}
+.pa-timed .pr-small {
+  margin-left: auto;
+}
+.pr-root .pa-tools :is(button, select) {
+  padding: 6px 10px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.pa-tools {
+  font-variant-numeric: tabular-nums;
+}
+.pr-root .pa-audio .pa-alert {
+  color: #953d2a;
+}
+@media (max-width: 600px) {
+  .pa-audio .pr-actions {
+    gap: 6px;
+  }
+  .pa-timed progress {
+    order: 4;
+    flex-basis: 100%;
+  }
+  .pa-timed span {
+    margin-left: auto;
+  }
+  .pa-tools > button {
+    flex: auto;
+  }
+}

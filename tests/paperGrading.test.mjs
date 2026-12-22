@@ -100,3 +100,32 @@ test('unmarked questions stay pending and overrides do not modify the automatic 
   })
   assert.equal(marks[5], false)
 })
+
+test('listening parses wrapped alternatives, groups of two, and optional units', () => {
+  const short = parseAnswerKey(
+    '1 45 cm(s) (long) / 0.45 m (long)\n2 & 3 in either order\n(a) map\n(the) (local) guide\n4 Blue\n/ Green',
+    1,
+    4,
+    'listening'
+  )
+  assert.deepEqual(markAnswers(short, { 1: '45cm', 2: 'local guide', 3: 'map', 4: 'green' }), {
+    1: true,
+    2: true,
+    3: true,
+    4: true,
+  })
+  const wrapped = parseAnswerKey(
+    'LISTENING SAMPLE TEST\nSECTION 1\n1. 2,500 / two thousand five\nhundred\n2. 2244 6677\n3 & 4. IN EITHER ORDER: A, D',
+    1,
+    4,
+    'listening'
+  )
+  assert.deepEqual(markAnswers(wrapped, { 1: '2500', 2: '22446677', 3: 'D', 4: 'D' }), {
+    1: true,
+    2: true,
+    3: true,
+    4: false,
+  })
+  assert.equal(markAnswers(wrapped, { 1: 'two thousand five hundred' })[1], true)
+  assert.equal(parseAnswerKey('1. blue\n3. green', 1, 3, 'listening'), null)
+})

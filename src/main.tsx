@@ -29,6 +29,7 @@ import { Dashboard, Statistics, PlanDialog } from './Dashboard'
 import { LibraryView, Setup, type LibProps, type Start } from './Library'
 import Add, { type Seed } from './Add'
 import Practice from './Practice'
+import { importPack } from './pdfFiles'
 import { attemptsOf, expireAttempts, type PracticeData } from './papers'
 import Session from './Session'
 import { Dialog, Say } from './ui'
@@ -626,4 +627,41 @@ function App() {
     <div className="loading">正在加载学习记录…</div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+// A personal offline copy can include a data-only pack. The public build and
+// ordinary offline export never contain personal papers or grading keys.
+async function boot() {
+  const root = document.getElementById('root')!
+  if (location.protocol === 'file:' && document.querySelector('script[data-local-pack]')) {
+    const blocks = document.querySelectorAll<HTMLScriptElement>('script[data-local-pack]')
+    const flag = 'studio-pack:' + location.pathname
+    try {
+      if (!localStorage.getItem(flag)) {
+        const report = (s: string) => {
+          root.textContent = s
+        }
+        root.className = 'loading'
+        report('正在准备本机学习资料…')
+        const chunks: Blob[] = []
+        for (const block of blocks) {
+          const raw = atob(block.textContent || '')
+          const bytes = new Uint8Array(raw.length)
+          for (let n = 0; n < bytes.length; n++) bytes[n] = raw.charCodeAt(n)
+          chunks.push(new Blob([bytes]))
+          block.remove()
+          if (chunks.length % 8 === 0) await new Promise((resolve) => setTimeout(resolve, 0))
+        }
+        await importPack('local', new Blob(chunks), report)
+        localStorage.setItem(flag, '1')
+      }
+    } catch (err) {
+      alert('自动导入未完成，请在「真题训练」里选择个人资料包。' + (err instanceof Error ? err.message : ''))
+    } finally {
+      for (const block of blocks) block.remove()
+      root.className = ''
+      root.textContent = ''
+    }
+    if (!location.hash) location.hash = 'listening/papers'
+  }
+  createRoot(root).render(<App />)
+}
+void boot()

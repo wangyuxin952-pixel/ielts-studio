@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Check, ChevronLeft, ChevronRight, Flag, X } from 'lucide-react'
 import { Dialog } from './ui'
+import { c8Pages, c8Options, c8Hint, c8Warning } from './cambridge8'
+import { paperFile } from './pdfFiles'
+import PaperAudio from './PaperAudio'
 import PaperPdf, { readPages } from './PaperPdf'
 import type { Paper, PaperProps } from './papers'
 import {
@@ -16,10 +19,18 @@ import './paperReading.css'
 
 const reasons = ['定位错误', '同义替换', '长难句', '判断依据', '拼写或单复数', '字数限制', '时间不足', '其他']
 const trueFalse = ['TRUE', 'FALSE', 'NOT GIVEN']
-const letters = (count: number) => Array.from('ABCDEFGH'.slice(0, count))
+const letters = (count: number) => Array.from('ABCDEFGHI'.slice(0, count))
 
 // Page numbers and response formats are metadata. Question text and keys stay in the source document.
-function materials(paper: Paper, n: number) {
+function materials(paper: Paper, n: number): { text?: number[]; questions?: number[]; passage?: number } {
+  if (paper.doc === 'c8') return c8Pages(paper, n)
+  if (paper.doc === 'lfull') {
+    const part = Math.ceil(n / 10)
+    const section = [4, 5, 6].map((x) => x + 3 * (part - 1))
+    const current = 4 + [5, 7, 10, 14, 19, 20, 24, 26, 30, 34, 38, 40].findIndex((end) => n <= end)
+    return { text: [current, ...section.filter((x) => x !== current)], passage: part }
+  }
+  if (paper.id === 'l-s8') return { text: n < 17 ? [29, 30] : [30, 29] }
   if (paper.doc === 'rtext') {
     const passage = n < 14 ? 1 : n < 27 ? 2 : 3
     const text = [[], [2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]][passage]
@@ -40,6 +51,15 @@ function materials(paper: Paper, n: number) {
 }
 
 function options(paper: Paper, n: number) {
+  if (paper.doc === 'c8') return c8Options(paper, n)
+  if (paper.doc === 'lfull') {
+    if ((n >= 11 && n <= 20) || n === 31 || n === 32) return letters(3)
+    if (n === 25 || n === 26) return letters(5)
+    if (n >= 39) return letters(6)
+  }
+  if (paper.id === 'l-s2' || paper.id === 'l-s5') return letters(3)
+  if (paper.id === 'l-s6') return letters(5)
+  if (paper.id === 'l-s7') return letters(9)
   if (paper.doc === 'rtext') {
     if (n <= 6) return trueFalse
     if (n <= 13) return
@@ -69,6 +89,8 @@ function options(paper: Paper, n: number) {
 }
 
 function hint(paper: Paper, n: number) {
+  if (paper.doc === 'c8') return c8Hint(paper, n)
+  if (paper.kind === 'listening') return '按题目要求填写，注意拼写和字数'
   if (paper.doc === 'rtext') {
     if (n >= 7 && n <= 13) return '限填一个单词'
     if (n >= 23 && n <= 26) return '最多填写两个单词'
@@ -85,7 +107,18 @@ function useReadingKey(owner: string, paper: Paper, done: boolean) {
   const [pdfKey, setPdfKey] = useState<AnswerKey>()
   const [message, setMessage] = useState('')
   const [version, refresh] = useState(0)
-  const keyDoc = paper.doc === 'rtext' ? 'rkey' : paper.doc === 'rskills' ? 'rskills' : undefined
+  const keyDoc =
+    paper.doc === 'c8'
+      ? 'c8key'
+      : paper.doc === 'lfull'
+        ? 'lkey'
+        : paper.doc === 'lsample'
+          ? 'lsample'
+          : paper.doc === 'rtext'
+            ? 'rkey'
+            : paper.doc === 'rskills'
+              ? 'rskills'
+              : undefined
   useEffect(() => {
     if (!done || !keyDoc) return
     let active = true
@@ -96,17 +129,27 @@ function useReadingKey(owner: string, paper: Paper, done: boolean) {
     window.addEventListener('paperfiles', changed)
     setPdfKey(undefined)
     setMessage('正在核对本机答案…')
-    readPages(owner, keyDoc, paper.answerPages)
-      .then((pages) => {
+    async function getKey(doc: string) {
+      if (doc === 'c8key') return (await paperFile(owner, doc))?.keys?.[paper.id]
+      const pages = await readPages(owner, doc, paper.answerPages)
+      return parseAnswerKey(
+        pages.join('\n'),
+        paper.first!,
+        paper.last!,
+        paper.kind === 'listening' ? 'listening' : doc === 'rkey' ? 'large' : 'skill'
+      )
+    }
+    getKey(keyDoc)
+      .then((key) => {
         if (!active) return
-        const key = parseAnswerKey(
-          pages.join('\n'),
-          paper.first!,
-          paper.last!,
-          keyDoc === 'rkey' ? 'large' : 'skill'
-        )
         if (key) setPdfKey(key)
-        setMessage(key ? '' : '答案页未能完整识别，请对照原件手动判分。')
+        setMessage(
+          key
+            ? ''
+            : keyDoc === 'c8key'
+              ? '可在真题训练导入带判分数据的个人资料包，或打开答案册自行核对。'
+              : '答案页未能完整识别，请对照原件手动判分。'
+        )
       })
       .catch((error) => {
         if (active) setMessage(error instanceof Error ? error.message : '无法读取本机答案。')
@@ -179,7 +222,10 @@ export default function PaperReading(props: PaperProps) {
   return <ReadingSession key={props.p.userKey + ':' + props.attempt.id} {...props} />
 }
 
-function ReadingSession({ p, paper, attempt, patch, finish }: PaperProps) {
+function ReadingSession(props: PaperProps) {
+  const { p, paper, attempt, patch, finish } = props
+  const listening = paper.kind === 'listening'
+  const [transcript, toggleTranscript] = useState(false)
   const { values } = attempt
   const first = paper.first ?? 1,
     last = paper.last ?? 40
@@ -208,7 +254,11 @@ function ReadingSession({ p, paper, attempt, patch, finish }: PaperProps) {
   const { passage, text, questions } = materials(paper, n)
   const choices = options(paper, n)
   const pair =
-    paper.id === 'r-s7' || (paper.doc === 'rtext' && ((n >= 19 && n <= 22) || n === 38 || n === 39))
+    paper.id === 'r-s7' ||
+    paper.id === 'l-s3' ||
+    (paper.id === 'l-s1' && (n === 6 || n === 7)) ||
+    (paper.doc === 'lfull' && [25, 26, 39, 40].includes(n)) ||
+    (paper.doc === 'rtext' && ((n >= 19 && n <= 22) || n === 38 || n === 39))
   const reason = values.reasons?.[n] || ''
   const pdfProps = { owner: p.userKey, addWord: p.addWord, notify: p.notify, title: paper.title }
 
@@ -249,6 +299,26 @@ function ReadingSession({ p, paper, attempt, patch, finish }: PaperProps) {
 
   return (
     <div className="pread">
+      {listening && <PaperAudio {...props} />}
+      {c8Warning(paper, n) && <p className="ps-alert">{c8Warning(paper, n)}</p>}
+      {done && paper.transcriptPages && (
+        <section className="pr-panel pread-result">
+          <div className="pr-row">
+            <b>听力复盘</b>
+            <button aria-expanded={transcript} onClick={() => toggleTranscript(!transcript)}>
+              {transcript ? '收起听力原文' : '查看听力原文'}
+            </button>
+          </div>
+          {transcript && (
+            <PaperPdf
+              {...pdfProps}
+              positionKey={paper.id + '-script'}
+              doc={paper.doc === 'c8' ? 'c8key' : paper.doc}
+              pages={paper.transcriptPages}
+            />
+          )}
+        </section>
+      )}
       {done && (
         <div className="pr-panel pread-result">
           <div className="pr-row">
@@ -266,7 +336,7 @@ function ReadingSession({ p, paper, attempt, patch, finish }: PaperProps) {
             <div className="pr-actions">
               {keyDoc && (
                 <button className="pr-small" aria-expanded={showKey} onClick={() => setShowKey(!showKey)}>
-                  {showKey ? '收起答案页' : pdfKey ? '查看答案页' : '导入答案 PDF'}
+                  {showKey ? '收起答案页' : pdfKey || keyDoc === 'c8key' ? '查看答案页' : '导入答案 PDF'}
                 </button>
               )}
               <button onClick={() => setDialog('paste')}>粘贴参考答案</button>
@@ -321,7 +391,15 @@ function ReadingSession({ p, paper, attempt, patch, finish }: PaperProps) {
       )}
       <div className={'pread-columns' + (questions ? '' : ' pread-book')}>
         <section className={'pr-panel pread-source' + (questions && side !== 'text' ? ' pread-hide' : '')}>
-          <h3>{passage ? 'Passage ' + passage : questions ? '阅读文章' : '教材与题目'}</h3>
+          <h3>
+            {passage
+              ? (listening ? 'Part ' : /^c8-[ab]-/.test(paper.id) ? 'Section ' : 'Passage ') + passage
+              : listening
+                ? '听力题目'
+                : questions
+                  ? '阅读文章'
+                  : '教材与题目'}
+          </h3>
           <PaperPdf {...pdfProps} positionKey={paper.id + '-text'} doc={paper.doc} pages={text} />
         </section>
         <section className="pr-panel pread-answer">
@@ -362,7 +440,16 @@ function ReadingSession({ p, paper, attempt, patch, finish }: PaperProps) {
                   </div>
                   {key && (
                     <div>
-                      参考答案 <b>{key[n].ids.map((i) => key[i].accepted.join(' / ')).join('、')}</b>
+                      参考答案{' '}
+                      <b>
+                        {key[n].ids
+                          .map((i) =>
+                            key[i].accepted.length > 6
+                              ? key[i].accepted.slice(0, 3).join(' / ') + ' 等'
+                              : key[i].accepted.join(' / ')
+                          )
+                          .join('、')}
+                      </b>
                       {key[n].ids.length > 1 && <small>（第 {key[n].ids.join('、')} 题，顺序不限）</small>}
                     </div>
                   )}
@@ -388,7 +475,10 @@ function ReadingSession({ p, paper, attempt, patch, finish }: PaperProps) {
                       onChange={(e) => patch({ reasons: { ...values.reasons, [n]: e.target.value } })}
                     >
                       <option value="">记录错因</option>
-                      {reasons.map((r) => (
+                      {(listening
+                        ? ['没听清', '同义替换', '干扰信息', '拼写或单复数', '数字或日期', '字数限制', '其他']
+                        : reasons
+                      ).map((r) => (
                         <option key={r}>{r}</option>
                       ))}
                     </select>

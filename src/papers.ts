@@ -1,5 +1,23 @@
+import { cambridge8 } from './cambridge8.ts'
 // Public metadata only. The source files, page annotations and answer keys stay on the device.
 export const docs: Record<string, { title: string; url: string; pages?: number }> = {
+  c8: { title: '剑桥雅思 8 · 题册', url: '', pages: 120 },
+  c8key: { title: '剑桥雅思 8 · 答案与听力原文', url: '', pages: 44 },
+  lfull: {
+    title: '听力样卷 · 大字版题册',
+    url: 'https://ielts.org/cdn/ielts-access-arrangements-sample-tests/ielts-modified-large-print/ielts-listening-access-arrangement-modified-large-print-question-paper.pdf',
+    pages: 16,
+  },
+  lkey: {
+    title: '听力样卷 · 答案册',
+    url: 'https://ielts.org/cdn/ielts-access-arrangements-sample-tests/ielts-modified-large-print/ielts-listening-access-arrangement-modified-large-print-answer-key.pdf',
+    pages: 2,
+  },
+  lsample: {
+    title: '听力专项 · 题目、原文与答案',
+    url: 'https://ielts.org/cdn/Sample-tests/ielts-listening-sample-tasks-2023.pdf',
+    pages: 33,
+  },
   sret: {
     title: '口语退役题卡 · 研究报告附录 3',
     pages: 42,
@@ -55,7 +73,7 @@ export const docs: Record<string, { title: string; url: string; pages?: number }
   },
 }
 
-export type Skill = 'speaking' | 'writing' | 'reading'
+export type Skill = 'listening' | 'speaking' | 'writing' | 'reading'
 export type Paper = {
   id: string
   title: string
@@ -71,6 +89,8 @@ export type Paper = {
   last?: number
   part?: number
   promptNumber?: number
+  transcriptPages?: number[]
+  audioUrl?: string
 }
 export type Results = { score?: number; total?: number; wrong?: number[] }
 export type PaperAttempt = Results & {
@@ -145,7 +165,50 @@ const passages: [string, number, number, number, number][] = [
   ['运动心理与竞技表现', 27, 40, 9, 12],
 ]
 
+const listening: [string, number, number, number, number, number, number, string][] = [
+  ['表单填空', 1, 1, 8, 3, 3, 7, '1-form-completion'],
+  ['单项选择', 1, 9, 10, 8, 8, 10, '2-multiple-choice'],
+  ['简答题', 2, 11, 16, 11, 11, 13, '3-short-answer-questions'],
+  ['句子填空', 3, 27, 30, 14, 14, 17, '4-sentence-completion'],
+  ['课程匹配', 3, 21, 25, 18, 18, 21, '5-matching'],
+  ['酒店匹配', 1, 1, 4, 22, 22, 25, '6-matching'],
+  ['地图标注', 2, 11, 15, 26, 26, 28, '7-plan-map-diagram-labelling'],
+  ['笔记与表格填空', 2, 11, 20, 29, 30, 33, '8-note-completion'],
+]
 export const papers: Paper[] = [
+  {
+    id: 'l-full',
+    title: '听力全卷 · 大字版',
+    kind: 'listening',
+    doc: 'lfull',
+    source: '官方样题',
+    first: 1,
+    last: 40,
+    pages: range(4, 15),
+    group: '整卷精听',
+    topic: '4 节 · 每节听两遍',
+    audioUrl:
+      'https://ielts.org/cdn/ielts-access-arrangements-sample-tests/ielts-modified-large-print/ielts-listening-access-arrangements-audio.mp3',
+  },
+  ...listening.map(
+    ([title, part, first, last, from, to, key, slug], i): Paper => ({
+      id: 'l-s' + (i + 1),
+      kind: 'listening',
+      doc: 'lsample',
+      title,
+      source: '官方样题',
+      first,
+      last,
+      group: '题型专项',
+      topic: 'Part ' + part,
+      part,
+      pages: range(from, to),
+      answerPages: [key],
+      transcriptPages: range(to + 1, key - 1),
+      audioUrl: 'https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-' + slug + '.mp3',
+    })
+  ),
+  ...cambridge8,
   ...retiredSpeaking.map(
     (title, i): Paper => ({
       id: 's-card-' + (i + 1),
@@ -243,6 +306,18 @@ for (const book of [20, 21]) {
     const topic = '自备教材'
     papers.push({
       doc,
+      id: id + 'l',
+      title,
+      source,
+      kind: 'listening',
+      first: 1,
+      last: 40,
+      group: '整套模考',
+      topic,
+      minutes: 30,
+    })
+    papers.push({
+      doc,
       id: id + 'r',
       title,
       source,
@@ -280,7 +355,13 @@ for (const book of [20, 21]) {
   }
 }
 export const materials = (paper: Paper) =>
-  paper.doc === 'rtext' ? ['rtext', 'rquestions', 'rkey'] : [paper.doc]
+  paper.doc === 'c8' && paper.kind !== 'speaking'
+    ? ['c8', 'c8key']
+    : paper.doc === 'lfull'
+      ? ['lfull', 'lkey']
+      : paper.doc === 'rtext'
+        ? ['rtext', 'rquestions', 'rkey']
+        : [paper.doc]
 export const attemptKey = (id: string) => 'paperAttempt:' + id
 export const favKey = (id: string) => 'paperFav:' + id
 

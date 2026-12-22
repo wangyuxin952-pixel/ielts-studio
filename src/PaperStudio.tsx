@@ -17,7 +17,8 @@ import {
 } from 'lucide-react'
 import PaperOral from './PaperOral'
 import PaperReading from './PaperReading'
-import { detectPdf, importPdf, removePdf, hasPdf } from './pdfFiles'
+import { detectPdf, importPdf, removePdf, hasPdf, importPack, fetchOfficial } from './pdfFiles'
+import { c8Warning } from './cambridge8'
 import { uid } from './model'
 import {
   attemptsOf,
@@ -50,6 +51,7 @@ const when = (time: number) =>
     minute: '2-digit',
   })
 const tips = {
+  listening: '先选整卷或题型专项，边听边答。交卷后核对答案、记录错因，再精听难句。',
   speaking: '9 张退役题卡和 3 组官方样题。选一道题，录下回答，再回听自评。',
   reading: '官方样卷可以整套练，也可以分篇做。另有 13 组专项，交卷后核对答案。',
   writing: '4 道退役真题和 5 道官方样题。写作样题交卷后可查看考生答卷和考官点评。',
@@ -90,6 +92,28 @@ function Materials({
   const [status, message] = useState('')
   const [expanded, toggle] = useState(expand)
   const count = items.filter((id) => files.includes(id)).length
+  const local = items[0] === 'c8'
+  const official = items.filter(
+    (id) => id.startsWith('l') && docs[id].url.startsWith('https://ielts.org/cdn/') && !files.includes(id)
+  )
+  async function download() {
+    setBusy(true)
+    const failed: string[] = []
+    for (const doc of official) {
+      message('正在从 IELTS 官网获取' + docs[doc].title + '…')
+      try {
+        await fetchOfficial(owner, doc)
+      } catch {
+        failed.push(docs[doc].title)
+      }
+    }
+    message(
+      failed.length
+        ? '未下载成功的资料有 ' + failed.join('、') + '。请打开对应官方 PDF 后手动导入。'
+        : '题册已保存到本机，播放官方录音时需要联网。'
+    )
+    setBusy(false)
+  }
   async function upload(list: File[], specific?: string) {
     if (!list.length) return
     setBusy(true)
@@ -98,6 +122,11 @@ function Materials({
     for (const file of list) {
       message('正在识别 ' + file.name)
       try {
+        if (!specific && /\.ielts$/i.test(file.name)) {
+          await importPack(owner, file, message)
+          saved += 5
+          continue
+        }
         const doc = specific || (await detectPdf(file))
         if (!doc) throw Error('无法自动匹配，请在对应资料旁单独导入。')
         if (
@@ -111,20 +140,31 @@ function Materials({
         issues.push(file.name + ' · ' + (e instanceof Error ? e.message : '导入失败，请重试。'))
       }
     }
-    message([saved ? '已保存 ' + saved + ' 份资料到本机。' : '', ...issues].filter(Boolean).join(' '))
+    message(
+      [
+        saved === 5 && list.length === 1
+          ? '剑桥 8 和官方听力已导入，含判分数据和 9 段官方录音。'
+          : saved
+            ? '已保存 ' + saved + ' 份资料到本机。'
+            : '',
+        ...issues,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    )
     setBusy(false)
   }
-  function picker(doc?: string) {
+  function picker(doc?: string, pack = false) {
     const ready = doc && files.includes(doc)
     return (
       <label className={'ps-upload' + (doc ? ' ps-minor' : '')}>
         <Upload />
-        {doc ? (ready ? '替换' : '导入') : '批量导入 PDF'}
+        {pack ? '导入个人资料包' : doc ? (ready ? '替换' : '导入') : '批量导入 PDF'}
         <input
-          aria-label={doc ? '导入' + docs[doc].title : '批量导入 PDF'}
+          aria-label={pack ? '导入个人资料包' : doc ? '导入' + docs[doc].title : '批量导入 PDF'}
           type="file"
-          accept=".pdf,application/pdf"
-          multiple={!doc}
+          accept={pack ? '.ielts' : doc ? '.pdf,application/pdf' : '.pdf,application/pdf,.ielts'}
+          multiple={!doc && !pack}
           disabled={busy}
           onChange={(e) => {
             const list = Array.from(e.currentTarget.files || [])
@@ -145,15 +185,25 @@ function Materials({
           </small>
           <ChevronRight />
         </button>
-        {items.length > 1 && picker()}
+        <div className="pr-actions">
+          {official.length > 0 && items.some((id) => id.startsWith('l')) && (
+            <button className="pr-primary" disabled={busy} onClick={download}>
+              从官网下载{expand ? '本题资料' : '听力题册'}
+            </button>
+          )}
+          {(!expand || local) && picker(undefined, true)}
+          {items.length > 1 && picker()}
+        </div>
       </div>
-      {!expanded && count === 0 && <small>首次练习可展开资料库下载官方 PDF，也可以选题后按需导入。</small>}
+      {!expanded && <small>个人资料包在听说读写中共用，仅存本机。展开资料库可管理 PDF。</small>}
       {expanded && (
         <>
           <p>
-            {docs[items[0]].pages
-              ? '点击「官方 PDF」下载原文件，导入一次即可在这里看题。'
-              : '可用自备纸质书或导入已有的教材 PDF，练习时自行选择对应页码。'}
+            {local
+              ? '剑桥 8 支持 120 页题册和 44 页答案册。导入个人资料包后可按扫描版答案自动核对。'
+              : docs[items[0]].pages
+                ? '点击「官方 PDF」下载原文件，导入一次即可在这里看题。'
+                : '可用自备纸质书或导入已有的教材 PDF，练习时自行选择对应页码。'}
             PDF 和页面标记仅保存在当前浏览器，换设备需重新导入。
           </p>
           {items.map((id) => {
@@ -166,9 +216,11 @@ function Materials({
                   {doc.title}
                 </span>
                 <div className="pr-actions">
-                  <a href={doc.url} target="_blank" rel="noopener noreferrer">
-                    {doc.pages ? '官方 PDF' : '教材官网'} <ExternalLink />
-                  </a>
+                  {doc.url && (
+                    <a href={doc.url} target="_blank" rel="noopener noreferrer">
+                      {doc.pages ? '官方 PDF' : '教材官网'} <ExternalLink />
+                    </a>
+                  )}
                   {picker(id)}
                   {ready && (
                     <button
@@ -275,9 +327,10 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     else setup(paper)
   }
   const history = (paper: Paper) => records.filter((a) => a.paperId === paper.id && !!a.done)
+  const only8 = item === 'c8'
   const collection = catalog.filter((paper) => {
     if (filter && paper.group !== filter) return false
-    if (source && paper.source !== source) return false
+    if (!only8 && source && paper.source !== source) return false
     if (status === '未开始' && records.some((a) => a.paperId === paper.id)) return false
     if (status === '进行中' && !current(paper)) return false
     if (status === '已完成' && !history(paper).length) return false
@@ -287,9 +340,12 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
       .toLowerCase()
       .includes(query.trim().toLowerCase())
   })
-  const free = collection.filter((paper) => paper.source !== '剑桥套题')
-  const books = collection.filter((paper) => paper.source === '剑桥套题')
-  const items = [...new Set(catalog.filter((item) => item.source !== '剑桥套题').flatMap(materials))]
+  const cam8 = collection.filter((paper) => paper.doc === 'c8')
+  const free = only8 ? [] : collection.filter((paper) => paper.source !== '剑桥套题')
+  const books = only8 ? [] : collection.filter((paper) => paper.source === '剑桥套题' && paper.doc !== 'c8')
+  const items = only8
+    ? ['c8', 'c8key']
+    : [...new Set(catalog.filter((item) => item.source !== '剑桥套题').flatMap(materials)), 'c8', 'c8key']
   function start(paper: Paper, mode: PaperAttempt['mode']) {
     const pending = current(paper)
     if (pending) return open(pending)
@@ -330,11 +386,15 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
               {pending
                 ? '已保存进度'
                 : materials(paper).every((id) => files.includes(id))
-                  ? '资料已就绪'
+                  ? paper.kind === 'listening' && !paper.audioUrl
+                    ? '题册已导入 · 录音自备'
+                    : '资料已就绪'
                   : paper.doc === 'wsample'
                     ? '含考官点评'
-                    : docs[paper.doc].pages
-                      ? '免费官方资料'
+                    : docs[paper.doc].pages && docs[paper.doc].url
+                      ? paper.audioUrl
+                        ? '含官方录音'
+                        : '免费官方资料'
                       : '需自备教材'}
             </small>
           )}
@@ -413,7 +473,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             )}
           </div>
         </div>
-        {kind === 'reading' ? <PaperReading {...props} /> : <PaperOral {...props} />}
+        {kind === 'reading' || kind === 'listening' ? <PaperReading {...props} /> : <PaperOral {...props} />}
       </div>
     )
   }
@@ -445,13 +505,24 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
                 ' 页'}
           </p>
         </div>
+        {c8Warning(paper) && <p className="ps-alert">{c8Warning(paper)}</p>}
+        {paper.kind === 'listening' && (
+          <p className="ps-info">
+            {paper.doc === 'lfull'
+              ? '这份大字版官方样卷共 40 题，录音约 46 分钟，每节播放两遍。适合精听，标准考试每节只播放一次。'
+              : paper.doc === 'lsample'
+                ? '本题配有官方录音，交卷后可以回听、对照原文。'
+                : '教材 PDF 不含录音。进入练习后，请选择本套配套音频，可一次选 4 段。建议先用自由练习准备录音。'}
+          </p>
+        )}
         <Materials owner={p.userKey} items={docsNeeded} files={files} expand />
         <div className="pr-row ps-start">
           <div>
             <h3>{pending ? '已有未完成的作答' : ready ? '资料已就绪' : '还没有导入全部资料'}</h3>
             {!ready && (
               <p>
-                可先导入，或对照手里的原题直接作答。{kind === 'reading' ? '也可在交卷后粘贴答案判分。' : ''}
+                可先导入，或对照手里的原题直接作答。
+                {kind === 'reading' || kind === 'listening' ? '也可在交卷后粘贴答案判分。' : ''}
               </p>
             )}
             {!!paper.minutes && <small>限时模式离开页面仍计时，到时自动交卷。</small>}
@@ -485,13 +556,13 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
   }
   function library() {
     const pending = records.find((a) => !a.done)
-    const pool = free.length ? free : books
+    const pool = free.length ? free : cam8.length ? cam8 : books
     return (
       <div className="ps-stack">
         <div className="pr-row">
           <div>
             <h2>真题与官方样题</h2>
-            <p>{tips[kind]}</p>
+            <p>{only8 ? '题册和答案册按试卷配对。听力录音需另行导入，原文可在交卷后查看。' : tips[kind]}</p>
           </div>
           {kind === 'speaking' && (
             <button
@@ -503,7 +574,44 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             </button>
           )}
         </div>
-        <Materials owner={p.userKey} files={files} items={items} />
+        <div className="pr-row ps-shelf">
+          <div className="pr-tabs">
+            <button
+              className={!only8 ? 'selected' : ''}
+              onClick={() => {
+                choose('')
+                pick('')
+                search('')
+                show('')
+                go('papers')
+              }}
+            >
+              全部题库
+            </button>
+            <button
+              className={only8 ? 'selected' : ''}
+              onClick={() => {
+                choose('')
+                pick('')
+                search('')
+                show('')
+                go('papers/c8')
+              }}
+            >
+              剑桥 8 {files.includes('c8') ? '· 已导入' : ''}
+            </button>
+          </div>
+          {kind === 'listening' && (
+            <a
+              href="https://takeielts.britishcouncil.org/prepare/ielts-free-practice-mock-tests/academic/listening"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              British Council 机考练习 <ExternalLink />
+            </a>
+          )}
+        </div>
+        <Materials key={String(only8)} owner={p.userKey} files={files} items={items} />
         {pending && (
           <div className="ps-resume">
             <Clock />
@@ -527,7 +635,12 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
               <option key={group}>{group}</option>
             ))}
           </select>
-          <select value={source} aria-label="来源" onChange={(e) => pick(e.target.value)}>
+          <select
+            style={only8 ? { display: 'none' } : undefined}
+            value={source}
+            aria-label="来源"
+            onChange={(e) => pick(e.target.value)}
+          >
             <option value="">全部来源</option>
             {[...new Set(catalog.map((p) => p.source))].map((s) => (
               <option key={s}>{s}</option>
@@ -541,6 +654,21 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
           </select>
         </div>
         {free.length > 0 && <div className="ps-grid">{free.map(card)}</div>}
+        {cam8.length > 0 && (
+          <>
+            <div className="pr-row">
+              <h3>剑桥雅思 8</h3>
+              <small>
+                {kind === 'listening'
+                  ? '4 套试题 · 录音需自备'
+                  : kind === 'reading' || kind === 'writing'
+                    ? '学术类与培训类'
+                    : '按 Part 练习'}
+              </small>
+            </div>
+            <div className="ps-grid">{cam8.map(card)}</div>
+          </>
+        )}
         {books.length > 0 && (
           <details className="ps-books" open={free.length === 0} key={free.length ? 'extra' : 'main'}>
             <summary>
@@ -550,7 +678,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             <div className="ps-grid">{books.map(card)}</div>
           </details>
         )}
-        {!collection.length && (
+        {!free.length && !books.length && !cam8.length && (
           <p className="ps-empty">
             没有匹配的练习。
             <button
@@ -571,7 +699,13 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
   }
   function activity() {
     const currentTab = item === 'wrong' ? '错题' : logTab
-    const tabs = ['全部', '进行中', '已完成', ...(kind === 'reading' ? ['错题'] : []), '收藏']
+    const tabs = [
+      '全部',
+      '进行中',
+      '已完成',
+      ...(kind === 'reading' || kind === 'listening' ? ['错题'] : []),
+      '收藏',
+    ]
     const rows = records.filter((a) =>
       currentTab === '错题'
         ? a.wrong?.length

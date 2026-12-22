@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
-import { docs } from './papers'
+import { docs, papers } from './papers'
+import type { AnswerKey } from './paperGrading'
 
 // All imported bytes stay here, outside the synchronised practice state and JSON backups.
 export type PaperFile = {
@@ -8,6 +9,8 @@ export type PaperFile = {
   fingerprint: string
   count: number
   verified: boolean
+  audio?: Record<string, Blob>
+  keys?: Record<string, AnswerKey>
 }
 export type PageMark = [number, number, number, number][]
 export type PageNotes = { marks: PageMark[]; page?: number }
@@ -188,6 +191,9 @@ export async function readPages(owner: string, doc: string, pages?: number[]) {
 
 // Match known editions by trailer ID and page count; alternate exports must also match the document heading.
 const editions: Record<string, [string, RegExp]> = {
+  lfull: ['b7e3bd6edb047741aa42afc1153cb417', /listeningsampletestmodifiedlargeprintversion/],
+  lkey: ['f8bba5f6979d53479459c6edf767fb14', /listeningsampletestmodifiedlargeprintversionanswerkey/],
+  lsample: ['8f9d5c6bf86a81459ec1731c21427a39', /ieltslisteningsampletasks/],
   rtext: ['8e78f5c3c071154aa7aba006ff341878', /textbooklet.*academicreadingsampletest/],
   rquestions: ['f69349f8cb34ae4ebd1c13c3ee8f9b58', /questionbooklet.*academicreadingsampletest/],
   rkey: ['5554efea7f57db41bf9b95dc6cc84ba0', /academicreadingsampletest.*answerkey/],
@@ -220,7 +226,13 @@ async function inspect(file: File): Promise<FileInfo> {
     const pdf = await openPdf(file)
     try {
       return {
-        match: await identify(pdf.document),
+        match:
+          (await identify(pdf.document)) ||
+          (pdf.document.numPages === 120 && /(?:剑桥|cambridge|ielts).*?0?8/i.test(file.name)
+            ? 'c8'
+            : pdf.document.numPages === 44 && /(?:剑桥|cambridge|ielts).*?0?8/i.test(file.name)
+              ? 'c8key'
+              : undefined),
         fingerprint: pdf.document.fingerprints[0] || crypto.randomUUID(),
         count: pdf.document.numPages,
       }
@@ -241,7 +253,7 @@ export async function importPdf(owner: string, doc: string, file: File) {
   const { count, fingerprint, match } = await inspect(file)
   if (match && match !== doc)
     throw new Error('这份 PDF 对应「' + docs[match].title + '」，请选用匹配的资料。')
-  const verified = match === doc
+  const verified = match === doc || ((doc === 'c8' || doc === 'c8key') && count === docs[doc].pages)
   if (
     !verified &&
     docs[doc].pages &&
@@ -250,10 +262,124 @@ export async function importPdf(owner: string, doc: string, file: File) {
     )
   )
     throw new Error('已取消导入。')
+  const old = await paperFile(owner, doc)
+  if (old?.fingerprint === fingerprint) return
   await replace(owner, doc, {
     blob: file.slice(0, file.size, 'application/pdf'),
     count,
     fingerprint,
     verified,
   })
+}
+
+export async function attachedAudio(owner: string, doc: string, id: string) {
+  const audio = (await paperFile(owner, doc))?.audio?.[id]
+  // Detach the small audio clip from its backing archive for browser media seeking.
+  return audio && new Blob([await audio.arrayBuffer()], { type: 'audio/mpeg' })
+}
+
+export async function fetchOfficial(owner: string, doc: string) {
+  const url = docs[doc]?.url
+  if (!url?.startsWith('https://ielts.org/cdn/')) throw Error('请手动选择对应的 PDF。')
+  const response = await fetch(url, {
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    signal: AbortSignal.timeout(25000),
+  })
+  if (!response.ok) throw Error('官网暂时无法连接。')
+  const file = new File([await response.blob()], doc + '.pdf', { type: 'application/pdf' })
+  if ((await detectPdf(file)) !== doc) throw Error('官网文件已更换，请手动核对版本。')
+  if (!(await hasPdf(owner, doc))) await importPdf(owner, doc, file)
+}
+
+// A local package is data only. Its manifest has a bounded length, no executable
+// markup, URLs or file paths. Validate everything before a single atomic commit.
+type Keys = Record<string, AnswerKey>
+function validateKeys(keys: Keys) {
+  const expected = papers.filter((p) => p.doc === 'c8' && p.first).map((p) => p.id)
+  if (!keys || Object.keys(keys).length !== expected.length) return false
+  return expected.every((id) => {
+    const rows = keys[id]
+    if (!rows || Object.keys(rows).length !== 40) return false
+    for (let n = 1; n <= 40; n++) {
+      const item = rows[n]
+      if (
+        !Array.isArray(item?.ids) ||
+        !item.ids.includes(n) ||
+        item.ids.length > 5 ||
+        new Set(item.ids).size !== item.ids.length ||
+        !item.ids.every(
+          (k) => Number.isInteger(k) && k >= 1 && k <= 40 && rows[k]?.ids?.join() === item.ids.join()
+        ) ||
+        !Array.isArray(item.accepted) ||
+        !item.accepted.length ||
+        item.accepted.length > 64 ||
+        !item.accepted.every((s) => typeof s === 'string' && s.trim() && s.length < 180)
+      )
+        return false
+    }
+    return true
+  })
+}
+
+export async function importPack(owner: string, pack: Blob, report: (msg: string) => void) {
+  const invalid = new Error('资料包不完整或版本不符，请重新选择 .ielts 文件。')
+  const header = await pack.slice(0, 16).text()
+  if (!/^IELTS01-[0-9]{8}$/.test(header)) throw invalid
+  const size = Number(header.slice(8))
+  if (!size || size > 300000) throw invalid
+  let pos = 16 + size
+  const manifest = JSON.parse(await pack.slice(16, pos).text())
+  if (!validateKeys(manifest.keys) || !Array.isArray(manifest.entries)) throw invalid
+  const inputs = new Map<string, Blob>()
+  for (const entry of manifest.entries) {
+    const { id, bytes } = entry
+    if (!Number.isSafeInteger(bytes) || bytes < 100 || pos + bytes > pack.size || inputs.has(id))
+      throw invalid
+    inputs.set(id, pack.slice(pos, pos + bytes))
+    pos += bytes
+  }
+  const ids = ['c8', 'c8key', 'lfull', 'lkey', 'lsample']
+  const audio = papers.filter((p) => p.audioUrl)
+  if (pos !== pack.size || inputs.size !== ids.length + audio.length) throw invalid
+  const updates = new Map<string, PaperFile>()
+  const changed: string[] = []
+  for (const doc of ids) {
+    const blob = inputs.get(doc)
+    if (!blob) throw invalid
+    report('正在核对' + docs[doc].title)
+    const file = new File([blob], doc + '.pdf', { type: 'application/pdf' })
+    const { fingerprint, count, match } = await inspect(file)
+    if (count !== docs[doc].pages || (doc.startsWith('l') && match !== doc)) throw invalid
+    const old = await paperFile(owner, doc)
+    if (old && old.fingerprint !== fingerprint) changed.push(docs[doc].title)
+    const audioFiles: Record<string, Blob> = {}
+    for (const p of audio.filter((p) => p.doc === doc)) {
+      const data = inputs.get(p.id)
+      if (!data || data.size > 30000000) throw invalid
+      const head = new Uint8Array(await data.slice(0, 3).arrayBuffer())
+      if (!(head[0] === 255 && head[1] >= 224) && String.fromCharCode(...head) !== 'ID3') throw invalid
+      audioFiles[p.id] = data.slice(0, data.size, 'audio/mpeg')
+    }
+    updates.set(doc, {
+      blob: file.slice(0, file.size, 'application/pdf'),
+      fingerprint,
+      count,
+      verified: true,
+      keys: doc === 'c8key' ? manifest.keys : undefined,
+      audio: audioFiles,
+    })
+  }
+  if (changed.length && !confirm('以下资料将替换并清除旧版页面标记，是否继续？\n' + changed.join('\n')))
+    throw Error('已取消导入。')
+  report('正在保存到本机…')
+  await transact(true, (files, notes) => {
+    for (const [doc, file] of updates) {
+      const key = [scope(owner), doc]
+      if (changed.includes(docs[doc].title)) notes.delete(IDBKeyRange.bound(key, [...key, []]))
+      files.put(file, key)
+    }
+    return files.count()
+  })
+  window.dispatchEvent(new Event('paperfiles'))
 }

@@ -194,7 +194,7 @@ export default function Practice(p: Props) {
       </div>
       {p.page === 'notes' ? (
         <Notes {...ctx} />
-      ) : p.page === 'mock' || p.page === 'listening' ? (
+      ) : p.page === 'mock' ? (
         <PracticeList {...ctx} />
       ) : (
         <PaperStudio p={ctx} kind={p.page} changePractice={p.changePractice}>
@@ -1789,9 +1789,14 @@ function Notes(p: Context) {
         </div>
       </div>
       {tab === '错题本' && (
-        <a href="#reading/history/wrong">
-          查看真题阅读错题 <ChevronRight />
-        </a>
+        <div className="pr-actions">
+          <a href="#listening/history/wrong">
+            查看真题听力错题 <ChevronRight />
+          </a>
+          <a href="#reading/history/wrong">
+            查看真题阅读错题 <ChevronRight />
+          </a>
+        </div>
       )}
       <div className="pr-row">
         <input

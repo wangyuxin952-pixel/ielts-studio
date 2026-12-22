@@ -4,3 +4,10 @@ dist/
 .env*
 !.env.example
 *.local
+
+# Personal study material and optional standalone bundle
+*.ielts
+*.mp3
+*.m4a
+*.pdf
+*个人版.html

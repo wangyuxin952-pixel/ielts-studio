@@ -52,7 +52,6 @@ export function PaperPdf(props: Props) {
   const identity = [
     props.owner,
     props.doc,
-    props.pages,
     props.positionKey || props.title,
     props.promptOnly,
     props.promptNumber,
@@ -140,7 +139,7 @@ function Source(props: Props) {
           if (selected) void update(selected)
         }}
       />
-      {file && pdf && <Viewer {...props} file={file} pdf={pdf} />}
+      {file && pdf && <Viewer key={JSON.stringify(props.pages)} {...props} file={file} pdf={pdf} />}
       {!pdf && file !== null && !error && (
         <div className="pdoc-info" role="status">
           正在打开本机资料…
@@ -155,9 +154,11 @@ function Source(props: Props) {
         <div className="pdoc-empty">
           <strong>{source.title}</strong>
           <p>
-            {source.pages
-              ? '下载官方 PDF 后导入，系统会定位到练习页。'
-              : '导入你已合法取得的 PDF，按书中题目设置对应页码。'}
+            {!source.url
+              ? '导入剑桥 8 资料包或对应的扫描版 PDF 即可看题。'
+              : source.pages
+                ? '下载官方 PDF 后导入，系统会定位到练习页。'
+                : '导入你已合法取得的 PDF，按书中题目设置对应页码。'}
             文件仅保存在当前浏览器。
           </p>
           <div className="pdoc-row">

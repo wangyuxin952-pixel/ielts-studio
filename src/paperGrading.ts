@@ -3,7 +3,7 @@ export type Responses = Record<number, string>
 export type Marks = Record<number, boolean>
 type KeyItem = { ids: number[]; accepted: string[] }
 export type AnswerKey = Record<number, KeyItem>
-type Source = 'manual' | 'large' | 'skill'
+type Source = 'manual' | 'large' | 'skill' | 'listening'
 
 export const questionRange = (first: number, last: number) =>
   Array.from({ length: last - first + 1 }, (_, i) => first + i)
@@ -31,7 +31,14 @@ function matches(text: string, accepted: string[]) {
   }
   return accepted.some((item) => {
     const correct = tidy(item).toLowerCase()
-    return correct === attempt || expanded[attempt] === correct
+    if (correct === attempt || expanded[attempt] === correct) return true
+    // Allow digit grouping and range spacing without losing decimal points.
+    const number = (s: string) =>
+      s
+        .replace(/(\d),(?=\d{3}\b)/g, '$1')
+        .replace(/(\d)\s+(?=\d)/g, '$1')
+        .replace(/\s*-\s*/g, '-')
+    return /\d/.test(correct) && number(correct) === number(attempt)
   })
 }
 
@@ -68,6 +75,52 @@ function stemAnswer(s: string, source: Source) {
   return s
 }
 
+// The listening booklets wrap long entries and have nested optional units.
+// Expand only the bounded alternatives in these publisher-supplied sheets.
+function listeningLines(raw: string) {
+  const result: string[] = []
+  const full = /LISTENING SAMPLE TEST/i.test(raw)
+  for (const value of raw.split(/\r?\n/)) {
+    const s = tidy(value)
+    if (!s || /^SECTION \d+$|^Page \d+ of \d+/i.test(s)) continue
+    if (/^Words in brackets/i.test(s)) break
+    if (/^\d{1,2}(?:\s*&\s*\d+)?(?:\.\s+|\s+)/.test(s)) result.push(s)
+    else if (result.length && (full || s.startsWith('/') || result.at(-1)?.endsWith('/')))
+      result[result.length - 1] += ' ' + s
+    else if (result.length) result.push(s)
+  }
+  return result
+}
+function listeningVariants(s: string) {
+  const answers = new Set<string>()
+  for (const value of s
+    .replace(/⁄/g, '∕')
+    .replace(/\s+\/(?=\d)/g, ' / ')
+    .split(/\s+\/\s+/)) {
+    let choices = ['']
+    for (const token of value.trim().split(/\s+/)) {
+      const expanded: string[] = []
+      const optional = token.startsWith('(') && token.endsWith(')')
+      for (const v of (optional ? token.slice(1, -1) : token).split('/')) {
+        const group = v.match(/^(.*?)\(([^()]+)\)(.*)$/)
+        if (group) {
+          expanded.push(group[1] + group[2] + group[3], group[1] + (group[2] === '-' ? ' ' : '') + group[3])
+        } else expanded.push(v)
+      }
+      if (optional) expanded.push('')
+      if (expanded.length * choices.length > 256) return []
+      choices = choices.flatMap((prefix) => expanded.map((part) => tidy(prefix + ' ' + part)))
+    }
+    for (const choice of choices)
+      if (choice) {
+        const normal = choice.replace(/∕/g, '/')
+        answers.add(normal)
+        if (/^\d/.test(normal)) answers.add(normal.replace(/(\d)\s+(?=[a-z])/i, '$1'))
+      }
+  }
+  return [...answers]
+}
+
 /** Return null rather than marking against incomplete or ambiguously numbered input. */
 export function parseAnswerKey(
   raw: string,
@@ -76,7 +129,7 @@ export function parseAnswerKey(
   source: Source = 'manual'
 ): AnswerKey | null {
   if (first < 1 || last < first || last > 40 || raw.length > 50000) return null
-  const lines = raw.split(/\r?\n/).map(tidy).filter(Boolean)
+  const lines = source === 'listening' ? listeningLines(raw) : raw.split(/\r?\n/).map(tidy).filter(Boolean)
   const rows: AnswerKey = {}
   let group: { ids: number[]; parts: string[] } | undefined
   const activeStart = source === 'large' ? 1 : first
@@ -85,7 +138,8 @@ export function parseAnswerKey(
     if (ids.length !== parts.length || new Set(ids).size !== ids.length) return false
     for (const [i, id] of ids.entries()) {
       if (id < activeStart || id > activeEnd || rows[id]) return false
-      const accepted = alternatives(stemAnswer(parts[i], source))
+      const accepted =
+        source === 'listening' ? listeningVariants(parts[i]) : alternatives(stemAnswer(parts[i], source))
       if (!accepted.length || accepted.some((a) => a.length > 140)) return false
       rows[id] = { ids, accepted }
     }

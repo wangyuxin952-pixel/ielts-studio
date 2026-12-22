@@ -16,7 +16,15 @@ test('free publications and self-supplied books have distinct, valid routes and 
   for (const paper of papers) {
     const doc = docs[paper.doc]
     assert.ok(doc && materials(paper).every((id) => docs[id]))
-    if (paper.source === '剑桥套题') {
+    if (paper.doc === 'c8') {
+      assert.equal(paper.source, '剑桥套题')
+      assert.ok(paper.pages.every((page) => page > 0 && page <= doc.pages))
+      assert.ok(
+        [...(paper.transcriptPages || []), ...(paper.answerPages || [])].every(
+          (page) => page > 0 && page <= docs.c8key.pages
+        )
+      )
+    } else if (paper.source === '剑桥套题') {
       assert.match(doc.url, /^https:\/\/shop.cambridge.org\//)
       assert.equal(paper.pages, undefined)
     } else {
@@ -46,7 +54,7 @@ test('free publications and self-supplied books have distinct, valid routes and 
       [27, 40],
     ]
   )
-  for (const paper of papers.filter((p) => p.answerPages && p.kind !== 'speaking')) {
+  for (const paper of papers.filter((p) => p.answerPages && p.kind !== 'speaking' && p.doc !== 'c8')) {
     assert.ok(!paper.pages.some((page) => paper.answerPages.includes(page)))
   }
 })
@@ -118,4 +126,44 @@ test('a later offline draft cannot reopen a submission or duplicate the same log
   const history = merge(complete, regraded).practice.logs
   assert.equal(history.length, 1)
   assert.equal(history[0].score, 1)
+})
+
+test('Cambridge 8 maps every question, transcript and writing response to the correct volume', async () => {
+  const { c8Pages, c8Options, c8Warning } = await import('../src/cambridge8.ts')
+  const book = papers.filter((p) => p.doc === 'c8')
+  assert.equal(book.length, 34)
+  assert.equal(new Set(book.flatMap((p) => p.pages)).size, 120)
+  assert.equal(
+    new Set(book.flatMap((p) => [...(p.answerPages || []), ...(p.transcriptPages || [])])).size,
+    44
+  )
+  for (const p of book.filter((p) => p.first)) {
+    assert.equal(p.last, 40)
+    assert.equal(materials(p)[1], 'c8key')
+    for (let i = 1; i <= 40; i++) {
+      const { text, questions, passage } = c8Pages(p, i)
+      assert.ok(text.length && [...text, ...(questions || [])].every((page) => p.pages.includes(page)))
+      if (p.kind === 'listening') assert.equal(passage, Math.ceil(i / 10))
+    }
+    if (p.id === 'c8-b-r') assert.equal(c8Options(p, 40), undefined)
+    if (p.id === 'c8-4-l') {
+      assert.ok(c8Warning(p, 27))
+      assert.equal(c8Warning(p, 26), '')
+    }
+  }
+})
+test('official listening consists of one 40-question paper and eight recordings with separate review pages', () => {
+  const official = papers.filter((p) => p.kind === 'listening' && p.source === '官方样题')
+  assert.equal(new Set(official.map((p) => p.audioUrl)).size, 9)
+  for (const p of official) {
+    assert.match(p.audioUrl, /^https:\/\/ielts\.org\/cdn\/.+\.mp3$/)
+    if (p.doc === 'lfull') {
+      assert.deepEqual(materials(p), ['lfull', 'lkey'])
+      assert.equal(p.last, 40)
+      assert.equal(p.minutes, undefined)
+    } else {
+      assert.ok(p.transcriptPages?.length)
+      assert.ok(p.transcriptPages.every((n) => !p.pages.includes(n) && !p.answerPages.includes(n)))
+    }
+  }
 })
