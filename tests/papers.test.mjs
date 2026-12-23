@@ -5,6 +5,7 @@ import {
   docs,
   papers,
   materials,
+  isBook,
   attemptKey,
   updateAttempt,
   expireAttempts,
@@ -16,7 +17,7 @@ test('free publications and self-supplied books have distinct, valid routes and 
   for (const paper of papers) {
     const doc = docs[paper.doc]
     assert.ok(doc && materials(paper).every((id) => docs[id]))
-    if (['c8', 'c9'].includes(paper.doc)) {
+    if (isBook(paper.doc)) {
       assert.equal(paper.source, '剑桥套题')
       assert.ok(paper.pages.every((page) => page > 0 && page <= doc.pages))
       assert.ok(

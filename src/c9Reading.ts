@@ -1,20 +1,6 @@
 // Pages are one-based positions in the 117-page question PDF. Keep the printed
 // question numbers even where the scan skips pages. No answers are stored here.
-type ReadingBlock = {
-  from: number
-  to: number
-  passage: number
-  page: number
-  type: string
-  options?: string
-  hint?: string
-}
-
-type ReadingTest = {
-  topic: string
-  passages: { title: string; text: number[] }[]
-  blocks: ReadingBlock[]
-}
+import type { ReadingTest, ReadingBlock } from './indexedBook.ts'
 
 const passage = (title: string, ...text: number[]) => ({ title, text })
 const block = (
@@ -117,10 +103,13 @@ export const reading9: Record<string, ReadingTest> = {
       passage('古宅的火灾与修复', 102, 103),
     ],
     blocks: [
-      block(1, 6, 1, 95, '特征匹配', 'ABCDEFG', '对照 PDF 第 93–94 页的招聘广告'),
-      block(7, 14, 1, 97, '特征匹配', 'ABCDEFG', '对照 PDF 第 96 页的车票说明，同一字母可多次使用'),
-      block(15, 21, 2, 99, '笔记填空', undefined, two),
-      block(22, 27, 2, 101, '句子填空', undefined, twoAndNumber),
+      { ...block(1, 6, 1, 95, '特征匹配', 'ABCDEFG', '对照 PDF 第 93–94 页的招聘广告'), text: [93, 94] },
+      {
+        ...block(7, 14, 1, 97, '特征匹配', 'ABCDEFG', '对照 PDF 第 96 页的车票说明，同一字母可多次使用'),
+        text: [96],
+      },
+      { ...block(15, 21, 2, 99, '笔记填空', undefined, two), text: [98] },
+      { ...block(22, 27, 2, 101, '句子填空', undefined, twoAndNumber), text: [100] },
       block(28, 33, 3, 104, '信息匹配', 'ABCDEFGH'),
       block(34, 37, 3, 104, '简答题', undefined, three),
       block(38, 40, 3, 105, '单项选择', 'ABCD'),
@@ -134,8 +123,11 @@ export const reading9: Record<string, ReadingTest> = {
       passage('个人飞行的探索', 113, 114),
     ],
     blocks: [
-      block(1, 7, 1, 108, '句子填空', undefined, three),
-      block(8, 14, 1, 110, '摘要填空', undefined, '最多 3 个词。第 13 题的两项用空格分隔，顺序不限'),
+      { ...block(1, 7, 1, 108, '句子填空', undefined, three), text: [107] },
+      {
+        ...block(8, 14, 1, 110, '摘要填空', undefined, '最多 3 个词。第 13 题的两项用空格分隔，顺序不限'),
+        text: [109],
+      },
       block(15, 20, 2, 112, '句子填空', undefined, two),
       // Printed pp. 124–125 are absent. Preserve 28 as the first number of Section 3.
       block(28, 30, 3, 115, '单项选择', 'ABCD'),

@@ -209,14 +209,17 @@ const editions: Record<string, [string, RegExp]> = {
 const scans: Record<string, string> = {
   c8: '21021df32756d1219be86060afe77df2',
   c8key: '6def1f2c791fa5e613d4230816fc5113',
+  c10: '843fcc7da43223d015c6c4d5583eecb5',
+  c10key: 'e93ba5deb85075420a3bb549e1f95a3a',
   c9: 'ef3475d16e7a0aa20cdb5c1c07cc7e74',
   c9key: '892ee5cab629ea3cb93f23e70a40cbf6',
 }
 
 function namedScan(filename: string, count: number) {
-  const edition = /(?:剑桥|雅思|cambridge|ielts)\D*0?([89])(?!\d)/i.exec(filename)?.[1]
+  const edition = /(?:剑桥|雅思|cambridge|ielts)\D*0?(10|[89])(?!\d)/i.exec(filename)?.[1]
   if (!edition) return
-  const id = 'c' + edition + (count === 44 ? 'key' : '')
+  const book = 'c' + edition
+  const id = count === docs[book + 'key'].pages ? book + 'key' : book
   return count === docs[id].pages ? id : undefined
 }
 
@@ -335,11 +338,17 @@ function validateKeys(keys: Keys, book: string) {
   })
 }
 
+const packBooks = new Map([
+  ['IELTS01-', 'c8'],
+  ['IELTS02-', 'c9'],
+  ['IELTS03-', 'c10'],
+])
+
 export async function importPack(owner: string, pack: Blob, report: (msg: string) => void) {
   const invalid = new Error('资料包不完整或版本不符，请重新选择 .ielts 文件。')
   const header = await pack.slice(0, 16).text()
-  if (!/^IELTS0[12]-[0-9]{8}$/.test(header)) throw invalid
-  const book = header.startsWith('IELTS02-') ? 'c9' : 'c8'
+  const book = packBooks.get(header.slice(0, 8))
+  if (!book || !/^[0-9]{8}$/.test(header.slice(8))) throw invalid
   const size = Number(header.slice(8))
   if (!size || size > 300000) throw invalid
   let pos = 16 + size
@@ -353,7 +362,7 @@ export async function importPack(owner: string, pack: Blob, report: (msg: string
     inputs.set(id, pack.slice(pos, pos + bytes))
     pos += bytes
   }
-  const ids = book === 'c9' ? ['c9', 'c9key'] : ['c8', 'c8key', 'lfull', 'lkey', 'lsample']
+  const ids = book === 'c8' ? ['c8', 'c8key', 'lfull', 'lkey', 'lsample'] : [book, book + 'key']
   const audio = papers.filter((p) => p.audioUrl && ids.includes(p.doc))
   if (pos !== pack.size || inputs.size !== ids.length + audio.length) throw invalid
   const updates = new Map<string, PaperFile>()

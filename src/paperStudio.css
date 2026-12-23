@@ -394,6 +394,10 @@
   }
 }
 
+.ps-label.c10 {
+  background: #eee9ff;
+  color: #5a4298;
+}
 .ps-label.c9 {
   background: #e4f6ef;
   color: #067364;
@@ -452,8 +456,15 @@
     font-size: 13px;
     gap: 4px;
   }
+  .pr-root .ps-shelf .pr-tabs {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+  }
   .pr-root .ps-shelf .pr-tabs button {
-    padding: 6px 7px;
+    padding: 7px 0;
+    white-space: nowrap;
     gap: 3px;
   }
   .pr-root .ps-shelf .pr-tabs svg {
@@ -464,6 +475,7 @@
   }
 }
 @media (max-width: 370px) {
+  .pr-root .ps-shelf .pr-tabs svg,
   .ps-modes span {
     display: none;
   }

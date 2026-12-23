@@ -23,6 +23,14 @@
 - 剑桥雅思学术类 20、21 各 4 套练习需自备书或 PDF。自备版与扫描版可按实际页码定位。无法识别的阅读答案可粘贴或手动核对，粘贴内容只在本次页面使用。
 - 「我的练习」可以继续作答、重练、查看收藏和复盘。限时模式在离开页面后继续计时，关闭网站后再打开会按截止时间交卷。作答记录随账号同步。PDF 和页面标记仅保存在当前浏览器及账号下，不进入云端或 JSON 备份。换设备请重新导入原文件。
 
+### 剑桥雅思 10
+
+- 在[剑桥 10 阅读](https://wangyuxin952-pixel.github.io/ielts-studio/#reading/papers/c10)点「导入个人资料包」，选择本机的第 10 册 `.ielts` 文件。题册、答案页与自动判分数据在听说读写中共用。单独导入两份扫描 PDF 可看题并自行核对答案。
+- 阅读可按整套、[分篇](https://wangyuxin952-pixel.github.io/ielts-studio/#reading/papers/c10/passages)或[题型](https://wangyuxin952-pixel.github.io/ielts-studio/#reading/papers/c10/skills)练习。共 6 套、18 篇或节、43 组、12 种题型。学术类 90 题，培训类 120 题。三种方式分别保存进度，可在交卷后按题型复盘。
+- 本版题册有 112 页，答案册有 43 页。本次扫描缺少原书第 26–27、46–47、66–67 页，阅读 Test 1 跳过第 27–30、34–35、38–40 题，Test 2 跳过第 14–22、26 题，Test 3 跳过第 3–13 题。题干或作答依据不完整的题不计入成绩。Test 4 和培训类 A、B 可完整计时。
+- [听力](https://wangyuxin952-pixel.github.io/ielts-studio/#listening/papers/c10)共 150 题。原书第 82–83 页缺失，Test 4 跳过第 11–20 题。录音需自备，交卷后可对照原文。[口语](https://wangyuxin952-pixel.github.io/ielts-studio/#speaking/papers/c10)和[写作](https://wangyuxin952-pixel.github.io/ielts-studio/#writing/papers/c10)各 12 项，写作交卷后可对照样文。
+- 第 8、9、10 册的个人资料包分别导入，互不替换。请勿将个人资料包或含原卷的个人版网页上传到公开仓库。
+
 ### 剑桥雅思 9
 
 - 在[剑桥 9 阅读](https://wangyuxin952-pixel.github.io/ielts-studio/#reading/papers/c9)选择整套练习、分篇练习或题型专项，可按学术类和培训类筛选。6 套题中可见 225 道阅读题，分为 18 篇或节、47 组、14 种题型。交卷后点击各题型的正确数即可定位错题。

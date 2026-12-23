@@ -1,7 +1,10 @@
-import { cambridge9 } from './cambridge9.ts'
+import { book9 } from './cambridge9.ts'
+import { book10 } from './cambridge10.ts'
 import { cambridge8 } from './cambridge8.ts'
 // Public metadata only. The source files, page annotations and answer keys stay on the device.
 export const docs: Record<string, { title: string; url: string; pages?: number }> = {
+  c10: { title: '剑桥雅思 10 · 题册', url: '', pages: 112 },
+  c10key: { title: '剑桥雅思 10 · 答案与听力原文', url: '', pages: 43 },
   c9: { title: '剑桥雅思 9 · 题册', url: '', pages: 117 },
   c9key: { title: '剑桥雅思 9 · 答案与听力原文', url: '', pages: 44 },
   c8: { title: '剑桥雅思 8 · 题册', url: '', pages: 120 },
@@ -216,7 +219,8 @@ export const papers: Paper[] = [
     })
   ),
   ...cambridge8,
-  ...cambridge9,
+  ...book9.papers,
+  ...book10.papers,
   ...retiredSpeaking.map(
     (title, i): Paper => ({
       id: 's-card-' + (i + 1),
@@ -362,7 +366,13 @@ for (const book of [20, 21]) {
     }
   }
 }
-export const localBooks = ['c8', 'c9']
+const indexed = new Map([
+  ['c9', book9],
+  ['c10', book10],
+])
+export const indexedBook = (doc: string) => indexed.get(doc)
+export const isGeneral = (paper: Paper) => /^c\d+-[ab]-/.test(paper.id)
+export const localBooks = ['c8', ...indexed.keys()]
 export const isBook = (doc: string) => localBooks.includes(doc)
 export const materials = (paper: Paper) =>
   isBook(paper.doc) && paper.kind !== 'speaking'

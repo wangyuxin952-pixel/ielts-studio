@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Check, ChevronLeft, ChevronRight, Flag, X } from 'lucide-react'
 import { Dialog } from './ui'
-import { c9Block, c9Hint, c9Options, c9Pages, c9Warning } from './cambridge9'
 import { c8Pages, c8Options, c8Hint, c8Warning } from './cambridge8'
 import { paperFile } from './pdfFiles'
 import PaperAudio from './PaperAudio'
 import PaperPdf, { readPages } from './PaperPdf'
-import { isBook, type Paper, type PaperProps } from './papers'
+import { isGeneral, indexedBook, isBook, type Paper, type PaperProps } from './papers'
 import {
   gradeStats,
   markAnswers,
@@ -26,7 +25,8 @@ const letters = (count: number) => Array.from('ABCDEFGHI'.slice(0, count))
 // Page numbers and response formats are metadata. Question text and keys stay in the source document.
 function materials(paper: Paper, n: number): { text?: number[]; questions?: number[]; passage?: number } {
   if (paper.doc === 'c8') return c8Pages(paper, n)
-  if (paper.doc === 'c9') return c9Pages(paper, n)
+  const book = indexedBook(paper.doc)
+  if (book) return book.pages(paper, n)
   if (paper.doc === 'lfull') {
     const part = Math.ceil(n / 10)
     const section = [4, 5, 6].map((x) => x + 3 * (part - 1))
@@ -55,7 +55,8 @@ function materials(paper: Paper, n: number): { text?: number[]; questions?: numb
 
 function options(paper: Paper, n: number) {
   if (paper.doc === 'c8') return c8Options(paper, n)
-  if (paper.doc === 'c9') return c9Options(paper, n)
+  const book = indexedBook(paper.doc)
+  if (book) return book.options(paper, n)
   if (paper.doc === 'lfull') {
     if ((n >= 11 && n <= 20) || n === 31 || n === 32) return letters(3)
     if (n === 25 || n === 26) return letters(5)
@@ -94,7 +95,8 @@ function options(paper: Paper, n: number) {
 
 function hint(paper: Paper, n: number) {
   if (paper.doc === 'c8') return c8Hint(paper, n)
-  if (paper.doc === 'c9') return c9Hint(paper, n)
+  const book = indexedBook(paper.doc)
+  if (book) return book.hint(paper, n)
   if (paper.kind === 'listening') return '按题目要求填写，注意拼写和字数'
   if (paper.doc === 'rtext') {
     if (n >= 7 && n <= 13) return '限填一个单词'
@@ -187,7 +189,7 @@ function PasteKey({
   const [raw, setRaw] = useState('')
   const [error, setError] = useState(false)
   function submit() {
-    const all = parseAnswerKey(raw, first, last)
+    const all = parseAnswerKey(raw, first, last) ?? (gaps && parseAnswerKey(raw, 1, 40))
     const key = all && selectAnswers(all, ids)
     if (key) apply(key)
     else setError(true)
@@ -196,8 +198,10 @@ function PasteKey({
     <Dialog title="按参考答案核对" close={close}>
       <div className="pread-dialog">
         <p>
-          {gaps && '请粘贴完整的 40 题答案，系统只核对有题面的 33 题。'}第 {first}–{last}{' '}
-          题，每行一题，按顺序粘贴或注明题号。可接受的不同写法用「 / 」隔开。
+          {gaps
+            ? '请粘贴完整的 40 题答案，系统只核对可作答的 ' + ids.length + ' 题。'
+            : '第 ' + first + '–' + last + ' 题。'}
+          每行一题，按顺序粘贴或注明题号。可接受的不同写法用「 / 」隔开。
         </p>
         <small>
           若两题顺序不限，合写成一行，例如「{first} &amp; {first + 1} X, Y」。
@@ -244,7 +248,9 @@ function ReadingSession(props: PaperProps) {
     last = paper.last ?? 40
   const ids = paper.questionIds || questionRange(first, last)
   const n = ids.includes(values.cursor) ? values.cursor : first
-  const block = c9Block(paper, n)
+  const book = indexedBook(paper.doc)
+  const block = book?.block(paper, n)
+  const warning = book?.warning(paper, n) || c8Warning(paper, n)
   const done = Boolean(attempt.done)
   const answers: Responses = values.answers || {}
   const flags: Marks = values.flags || {}
@@ -268,8 +274,7 @@ function ReadingSession(props: PaperProps) {
   const { passage, text, questions } = materials(paper, n)
   const choices = options(paper, n)
   const pair =
-    (paper.id === 'c9-1-l' && (n === 19 || n === 20)) ||
-    (paper.id === 'c9-4-l' && (n === 5 || n === 6)) ||
+    book?.paired(paper, n) ||
     paper.id === 'r-s7' ||
     paper.id === 'l-s3' ||
     (paper.id === 'l-s1' && (n === 6 || n === 7)) ||
@@ -316,7 +321,7 @@ function ReadingSession(props: PaperProps) {
   const byType = new Map<string, number[]>()
   if (done && checked === total && block) {
     for (const id of ids) {
-      const type = c9Block(paper, id)!.type
+      const type = book!.block(paper, id)!.type
       if (!byType.has(type)) byType.set(type, [])
       byType.get(type)!.push(id)
     }
@@ -325,8 +330,7 @@ function ReadingSession(props: PaperProps) {
   return (
     <div className="pread">
       {listening && <PaperAudio {...props} />}
-      {c9Warning(paper, n) && <p className="ps-alert">{c9Warning(paper, n)}</p>}
-      {c8Warning(paper, n) && <p className="ps-alert">{c8Warning(paper, n)}</p>}
+      {warning && <p className="ps-alert">{warning}</p>}
       {done && paper.transcriptPages && (
         <section className="pr-panel pread-result">
           <div className="pr-row">
@@ -436,7 +440,7 @@ function ReadingSession(props: PaperProps) {
         <section className={'pr-panel pread-source' + (questions && side !== 'text' ? ' pread-hide' : '')}>
           <h3>
             {passage
-              ? (listening ? 'Part ' : /^c[89]-[ab]-/.test(paper.id) ? 'Section ' : 'Passage ') + passage
+              ? (listening ? 'Part ' : isGeneral(paper) ? 'Section ' : 'Passage ') + passage
               : listening
                 ? '听力题目'
                 : questions

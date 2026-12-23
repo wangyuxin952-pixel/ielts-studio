@@ -18,7 +18,6 @@ import {
 import PaperOral from './PaperOral'
 import PaperReading from './PaperReading'
 import { detectPdf, importPdf, removePdf, hasPdf, importPack, fetchOfficial } from './pdfFiles'
-import { c9Warning } from './cambridge9'
 import { c8Warning } from './cambridge8'
 import { uid } from './model'
 import {
@@ -27,6 +26,8 @@ import {
   docs,
   favKey,
   isBook,
+  isGeneral,
+  indexedBook,
   localBooks,
   materials,
   papers,
@@ -129,8 +130,8 @@ function Materials({
         if (!specific && /\.ielts$/i.test(file.name)) {
           const book = await importPack(owner, file, message)
           imported.push(
-            book === 'c9'
-              ? '剑桥 9 已导入。听读可自动判分，口语和写作已就绪。'
+            book !== 'c8'
+              ? '剑桥 ' + book.slice(1) + ' 已导入。听读可自动判分，口语和写作已就绪。'
               : '剑桥 8 和官方听力已导入，含判分数据和 9 段官方录音。'
           )
           continue
@@ -203,7 +204,9 @@ function Materials({
                 items[0].slice(1) +
                 ' 使用 ' +
                 docs[items[0]].pages +
-                ' 页题册和 44 页答案册。自动判分请导入个人资料包。'
+                ' 页题册和 ' +
+                docs[items[0] + 'key'].pages +
+                ' 页答案册。自动判分请导入个人资料包。'
               : docs[items[0]].pages
                 ? '点击「官方 PDF」下载原文件，导入一次即可在这里看题。'
                 : '可用自备纸质书或导入已有的教材 PDF，练习时自行选择对应页码。'}
@@ -333,29 +336,29 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
   }
   const history = (paper: Paper) => records.filter((a) => a.paperId === paper.id && !!a.done)
   const book = isBook(item) ? item : ''
-  const nineReading = book === 'c9' && kind === 'reading'
+  const classified = !!indexedBook(book) && kind === 'reading'
   const modes = [
     { slug: '', name: '整套练习' },
     { slug: 'passages', name: '分篇练习' },
     { slug: 'skills', name: '题型专项' },
   ]
   const active = modes.find((m) => mode === m.slug) || modes[0]
-  const nine = catalog.filter((paper) => paper.doc === 'c9')
-  const inDivision = (paper: Paper) => !division || (division === 'G') === /^c9-[ab]-/.test(paper.id)
-  const drills = nine.filter((paper) => paper.group === '题型专项' && inDivision(paper))
+  const byBook = catalog.filter((paper) => paper.doc === book)
+  const inDivision = (paper: Paper) => !division || (division === 'G') === isGeneral(paper)
+  const drills = byBook.filter((paper) => paper.group === '题型专项' && inDivision(paper))
   const skillList = [...new Set(drills.flatMap((paper) => paper.skills || []))]
   const visible = catalog.filter((paper) => {
     if (book && paper.doc !== book) return false
-    if (nineReading)
+    if (classified)
       return (
         paper.group === active.name &&
         inDivision(paper) &&
         (active.slug !== 'skills' || !skill || !!paper.skills?.includes(skill))
       )
-    return !(paper.doc === 'c9' && paper.keyId && paper.id !== paper.keyId)
+    return !paper.keyId || paper.id === paper.keyId
   })
   const collection = visible.filter((paper) => {
-    if (!nineReading && filter && paper.group !== filter) return false
+    if (!classified && filter && paper.group !== filter) return false
     if (!book && source && paper.source !== source) return false
     if (status === '未开始' && records.some((a) => a.paperId === paper.id)) return false
     if (status === '进行中' && !current(paper)) return false
@@ -430,8 +433,8 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             ))}
           </div>
         )}
-        {paper.questionIds && paper.id === paper.keyId && paper.questionIds.length < 40 && (
-          <small className="ps-missing">扫描缺页 · 仅计可见题目</small>
+        {paper.questionIds && !paper.minutes && paper.questionIds.length < 40 && (
+          <small className="ps-missing">扫描缺页 · 仅计可作答题目</small>
         )}
         <div className="pr-row ps-foot">
           {last ? (
@@ -538,6 +541,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
   function prepare(paper: Paper) {
     const pending = current(paper)
     const docsNeeded = materials(paper)
+    const warning = indexedBook(paper.doc)?.warning(paper) || c8Warning(paper)
     const ready = docsNeeded.every((id) => files.includes(id))
     return (
       <div className="ps-stack" key={paper.id}>
@@ -563,8 +567,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
                 ' 页'}
           </p>
         </div>
-        {c9Warning(paper) && <p className="ps-alert">{c9Warning(paper)}</p>}
-        {c8Warning(paper) && <p className="ps-alert">{c8Warning(paper)}</p>}
+        {warning && <p className="ps-alert">{warning}</p>}
         {paper.kind === 'listening' && (
           <p className="ps-info">
             {paper.doc === 'lfull'
@@ -622,8 +625,8 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
           <div>
             <h2>{book ? '剑桥雅思 ' + book.slice(1) : '真题与官方样题'}</h2>
             <p>
-              {nineReading
-                ? '学术类 4 套，培训类 2 套。选一篇阅读，也可以集中练习某种题型。'
+              {classified
+                ? '学术类 4 套，培训类 2 套。可按篇章或题型练习，缺页题目不计分。'
                 : book && kind === 'listening'
                   ? '录音需另行导入，听力原文可在交卷后查看。'
                   : book
@@ -680,7 +683,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             </button>
           </div>
         )}
-        {nineReading && (
+        {classified && (
           <div className="ps-modes" aria-label="阅读分类">
             {modes.map(({ slug, name }) => (
               <button
@@ -690,11 +693,11 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
                   setSkill('')
                   search('')
                   show('')
-                  go('papers/c9' + (slug ? '/' + slug : ''))
+                  go('papers/' + book + (slug ? '/' + slug : ''))
                 }}
               >
                 {name}
-                <span>{nine.filter((p) => p.group === name && inDivision(p)).length}</span>
+                <span>{byBook.filter((p) => p.group === name && inDivision(p)).length}</span>
               </button>
             ))}
           </div>
@@ -707,7 +710,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             value={query}
             onChange={(e) => search(e.target.value)}
           />
-          {nineReading ? (
+          {classified ? (
             <>
               <select
                 aria-label="考试类别"
@@ -767,25 +770,25 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             <section key={id} className="ps-stack">
               <div className="pr-row">
                 <h3>
-                  {nineReading
+                  {classified
                     ? skill && active.slug === 'skills'
                       ? skill
                       : active.name
                     : '剑桥雅思 ' + id.slice(1)}
                 </h3>
-                {id === 'c9' && kind === 'reading' && !book ? (
+                {indexedBook(id) && kind === 'reading' && !book ? (
                   <button
                     className="ps-flat"
                     onClick={() => {
                       clear()
-                      go('papers/c9/passages')
+                      go('papers/' + id + '/passages')
                     }}
                   >
                     分篇与题型专项 <ChevronRight />
                   </button>
                 ) : (
                   <small>
-                    {nineReading
+                    {classified
                       ? section.length + ' 项 · ' + count + ' 题'
                       : kind === 'listening'
                         ? '录音需自备'

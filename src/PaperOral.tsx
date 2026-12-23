@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bookmark, Check, ChevronDown, Mic, NotebookPen, Plus, Save, Square, Timer } from 'lucide-react'
 import { ClipPlayer, clipOwner, clips, type Clip } from './Practice'
 import PaperPdf from './PaperPdf'
-import { isBook, type PaperProps } from './papers'
+import { isGeneral, isBook, type PaperProps } from './papers'
 import './paperOral.css'
 
 const stamp = (at: number) =>
@@ -135,7 +135,7 @@ function Reflection({ item }: { item: PaperProps }) {
         paper.part === 1
           ? [
               '任务完成',
-              /^c[89]-[ab]-w1$/.test(paper.id)
+              isGeneral(paper) && paper.part === 1
                 ? '说明写信目的，逐项回应要求，保持恰当语气'
                 : '写出概述并比较主要特征，数据或步骤准确',
             ]
@@ -242,7 +242,7 @@ function WrittenResponse(item: PaperProps) {
                 aria-label="写作提纲"
                 readOnly={!!done}
                 placeholder={
-                  /^c[89]-[ab]-w1$/.test(paper.id)
+                  isGeneral(paper) && paper.part === 1
                     ? '写信目的、三项要求和语气…'
                     : paper.part === 1
                       ? '记下总体特征、分组和关键比较…'

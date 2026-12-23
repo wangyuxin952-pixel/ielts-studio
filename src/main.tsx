@@ -30,7 +30,7 @@ import { LibraryView, Setup, type LibProps, type Start } from './Library'
 import Add, { type Seed } from './Add'
 import Practice from './Practice'
 import { importPack } from './pdfFiles'
-import { attemptsOf, expireAttempts, type PracticeData } from './papers'
+import { indexedBook, attemptsOf, expireAttempts, type PracticeData } from './papers'
 import Session from './Session'
 import { Dialog, Say } from './ui'
 import { Store, useAccount } from './store'
@@ -661,7 +661,8 @@ async function boot() {
       root.textContent = ''
     }
     if (!location.hash) {
-      location.hash = blocks[0].dataset.localPack === 'c9' ? 'reading/papers/c9' : 'listening/papers'
+      const book = blocks[0].dataset.localPack || ''
+      location.hash = indexedBook(book) ? 'reading/papers/' + book : 'listening/papers'
     }
   }
   createRoot(root).render(<App />)

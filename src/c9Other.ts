@@ -1,21 +1,8 @@
 // One-based pages in the two scanned PDFs. Each listening entry ends at
 // the last question on a physical page, even when a part spans two pages.
-type Test9 = {
-  listening?: {
-    firstPage: number
-    lastOnPage: number[]
-    transcript: number[]
-    topic: string
-    choices: [from: number, to: number, options: string][]
-  }
-  writing: [page: number, topic: string][]
-  speaking?: [page: number, part1: string, part2: string, part3: string]
-  readingKey: number
-  listeningKey?: number
-  firstEssay: number
-}
+import type { OtherTest } from './indexedBook.ts'
 
-export const other9: Record<string, Test9> = {
+export const other9: Record<string, OtherTest> = {
   '1': {
     listening: {
       firstPage: 1,
