@@ -25,6 +25,8 @@ import {
   type PageMark,
   type PaperFile,
 } from './pdfFiles'
+import ScanReader from './ScanReader'
+import type { Region, StudySource } from './scanRegion'
 import './paperPdf.css'
 
 export { detectPdf, hasPdf, importPdf, readPages, removePdf } from './pdfFiles'
@@ -35,6 +37,7 @@ type Props = {
   pages?: number[]
   title: string
   positionKey?: string
+  study?: StudySource
   promptOnly?: boolean
   promptNumber?: number
   notify: (message: string) => void
@@ -105,8 +108,10 @@ function Source(props: Props) {
   }, [owner, doc, version])
 
   async function update(next?: File) {
-    if (!next && !confirm('移除本机的「' + source.title + '」和其中的标记？练习记录会保留。')) return
-    if (next && file && !confirm('替换「' + source.title + '」？更换版本将移除旧文件上的标记。')) return
+    if (!next && !confirm('移除本机的「' + source.title + '」和其中的标记、精读笔记？练习记录会保留。'))
+      return
+    if (next && file && !confirm('替换「' + source.title + '」？更换版本将移除旧文件上的标记和精读笔记。'))
+      return
     busy(true)
     setError('')
     try {
@@ -219,6 +224,12 @@ function PageInput({ max, initial, go }: { max: number; initial: number; go: (n:
 function Viewer(props: Reader) {
   const { owner, doc, file, pages, title, notify } = props
   const [index, setIndex] = useState(0)
+  const [pin, setPin] = useState<{ page: number; box?: Region; question?: number }>()
+  useEffect(() => {
+    if (!pin) return
+    const clear = window.setTimeout(() => setPin(undefined), 5000)
+    return () => clearTimeout(clear)
+  }, [pin])
   const [zoom, setZoom] = useState(1)
   const expected = pages?.[index]
   // Known editions are strictly confined to the supplied page list. Other editions
@@ -249,6 +260,16 @@ function Viewer(props: Reader) {
       notify('未能记住此页码。')
     )
   }
+  function canJump(page: number) {
+    return fixed ? pages.includes(page) : !pages || current === page
+  }
+  function jump(page: number, box?: Region) {
+    if (!canJump(page)) return
+    if (fixed) setIndex(pages.indexOf(page))
+    else if (!pages) go(page)
+    setPin({ page, box, question: props.study?.number })
+  }
+
   if (pages?.length === 0) return <div className="pdoc-info">本环节没有可预览的题页。</div>
   return (
     <>
@@ -307,7 +328,17 @@ function Viewer(props: Reader) {
           />
         </div>
       )}
-      {current && <Sheet key={current} {...props} page={current} zoom={zoom} />}
+      {current && (
+        <Sheet
+          key={current}
+          {...props}
+          page={current}
+          zoom={zoom}
+          jump={jump}
+          canJump={canJump}
+          pin={pin?.page === current && pin.question === props.study?.number ? pin : undefined}
+        />
+      )}
     </>
   )
 }
@@ -366,9 +397,21 @@ function Sheet({
   title,
   promptOnly,
   promptNumber,
-}: Reader & { page: number; zoom: number }) {
+  study,
+  jump,
+  canJump,
+  pin,
+}: Reader & {
+  page: number
+  zoom: number
+  jump: (page: number, box?: Region) => void
+  canJump: (page: number) => boolean
+  pin?: { box?: Region }
+}) {
   const clipped = !!promptOnly && file.verified && !!speakingBox(doc, page, promptNumber)
   const markId = clipped ? page + ':prompt:' + (promptNumber || '') : String(page)
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null)
+  const locked = study?.timed && !study.review
   const view = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -377,7 +420,11 @@ function Sheet({
   const [meaning, setMeaning] = useState('')
   const [status, setStatus] = useState<'loading' | 'ready' | 'scan' | 'failed'>('loading')
   const word = selected?.text.replace(/^[^a-z]+|[^a-z]+$/gi, '') || ''
-  const short = !!word && word.length <= 120
+  const short = !locked && !!word && word.length <= 120
+  const tools = !locked && !promptOnly && !clipped && (study || status === 'scan')
+  useEffect(() => {
+    select(undefined)
+  }, [study?.number, locked])
 
   useEffect(() => {
     const element = view.current!
@@ -507,6 +554,27 @@ function Sheet({
 
   return (
     <>
+      {surface && tools && (
+        <ScanReader
+          key={JSON.stringify([study?.paperId, study?.number])}
+          owner={owner}
+          doc={doc}
+          title={title}
+          fingerprint={file.fingerprint}
+          page={page}
+          pdf={pdf}
+          surface={surface}
+          selection={selected}
+          study={study}
+          mark={marks ? (box) => save([...marks, [box]]) : undefined}
+          addWord={addWord}
+          notify={notify}
+          jump={jump}
+          canJump={canJump}
+          pin={pin}
+          ready={status === 'scan' || status === 'ready'}
+        />
+      )}
       <div
         className="pdoc-view"
         ref={view}
@@ -514,28 +582,32 @@ function Sheet({
         role="region"
         aria-label={title + ' PDF 第 ' + page + ' 页'}
       >
-        <div className="pdoc-sheet" style={{ width: zoom * 100 + '%' }}>
+        <div className="pdoc-sheet" ref={setSurface} style={{ width: zoom * 100 + '%' }}>
           <div ref={layer} />
-          {marks?.flat().map(([x, y, w, h], i) => (
-            <i
-              className="pdoc-mark"
-              key={i}
-              style={{
-                left: x * 100 + '%',
-                top: y * 100 + '%',
-                width: w * 100 + '%',
-                height: h * 100 + '%',
-              }}
-            />
-          ))}
+          {!locked &&
+            marks?.flat().map(([x, y, w, h], i) => (
+              <i
+                className="pdoc-mark"
+                key={i}
+                style={{
+                  left: x * 100 + '%',
+                  top: y * 100 + '%',
+                  width: w * 100 + '%',
+                  height: h * 100 + '%',
+                }}
+              />
+            ))}
         </div>
       </div>
       <div className="pdoc-row pdoc-actions">
         {status === 'failed' && <span className="pdoc-error">本页无法显示，请查看原文件或更换 PDF。</span>}
         {status === 'loading' && <span role="status">正在载入题页…</span>}
-        {status === 'scan' && <span>这页没有可选文字，请手动查词。</span>}
-        {status === 'ready' && !selected && <span>选中文字可查词、标记或加入词库</span>}
-        {selected && (
+        {status === 'scan' && (
+          <span>{tools ? '扫描页 · 可在上方框选英文或手动摘录。' : '扫描页 · 此页没有可选文字。'}</span>
+        )}
+        {locked && !promptOnly && <span>计时交卷后可查词和精读。</span>}
+        {!locked && status === 'ready' && !selected && <span>选中文字可查词、标记或加入词库</span>}
+        {!locked && selected && (
           <>
             <div className="pdoc-meaning" aria-live="polite">
               <strong>
@@ -548,7 +620,16 @@ function Sheet({
               <Highlighter /> 标记
             </button>
             {short && (
-              <button type="button" onClick={() => addWord(word, '', title)}>
+              <button
+                type="button"
+                onClick={() =>
+                  addWord(
+                    word,
+                    '',
+                    title + (study ? ' · 第 ' + study.number + ' 题' : '') + ' · 第 ' + page + ' 页'
+                  )
+                }
+              >
                 <Plus /> 加入个人词库
               </button>
             )}
@@ -557,7 +638,7 @@ function Sheet({
             </button>
           </>
         )}
-        {!!marks?.length && (
+        {!locked && !!marks?.length && (
           <button type="button" onClick={() => save(marks.slice(0, -1))}>
             <Undo2 /> 撤销标记
           </button>

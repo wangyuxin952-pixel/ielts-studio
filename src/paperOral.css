@@ -173,3 +173,47 @@
     flex-grow: 1;
   }
 }
+
+.po-oral {
+  scroll-margin-top: 150px;
+}
+.po-checks,
+.po-example,
+.po-recognition {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-items: stretch;
+}
+.po-example {
+  background: #f5f8fe;
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+.po-example mark {
+  border-radius: 3px;
+  background: #fff0bb;
+  color: #6e4f03;
+}
+.po-example p[lang='en'] {
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+}
+.po-example b[lang='en'] {
+  color: #126f5c;
+}
+.po-example button,
+.po-recognition button {
+  align-self: start;
+}
+.pr-root .po-coach textarea.po-rewrite {
+  min-height: 210px;
+}
+.pr-root .po-transcript[open] > .po-checks {
+  display: flex;
+}
+.po-recognition {
+  gap: 4px;
+  color: var(--pr-muted);
+}

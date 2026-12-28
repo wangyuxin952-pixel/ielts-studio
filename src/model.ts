@@ -18,7 +18,7 @@ export const taskNames = {
   reading: '学术阅读',
   writing: '写作训练',
   speaking: '口语训练',
-  mock: '限时小测',
+  mock: '模拟考试',
 }
 export type Task = keyof typeof taskNames
 export const taskList = Object.keys(taskNames) as Task[]
@@ -32,6 +32,9 @@ export type Plan = {
   accent: string
   level: number
   band: string
+  minutes?: number
+  examDate?: string
+  targets?: Partial<Record<'reading' | 'listening' | 'speaking' | 'writing', string>>
 }
 export type Resume = Omit<SessionConfig, 'words' | 'pool'> & { ids: string[] }
 type Entry = Word & { changed: number; removed?: boolean }
@@ -201,7 +204,10 @@ export function merge(a: State, b: State): State {
   for (const [k, v] of Object.entries(b.clocks)) {
     // Submission is final even if another offline tab saves its draft later.
     const field = k.slice(2)
-    if (k.startsWith('p:paperAttempt:') && !!a.practice[field]?.done !== !!b.practice[field]?.done) {
+    if (
+      (k.startsWith('p:paperAttempt:') || k.startsWith('p:exam:')) &&
+      !!a.practice[field]?.done !== !!b.practice[field]?.done
+    ) {
       if (b.practice[field]?.done) next.practice[field] = b.practice[field]
       next.clocks[k] = Math.max(v, a.clocks[k] || 0)
       continue

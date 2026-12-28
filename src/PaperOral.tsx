@@ -3,6 +3,8 @@ import { Bookmark, Check, ChevronDown, Mic, NotebookPen, Plus, Save, Square, Tim
 import { ClipPlayer, clipOwner, clips, type Clip } from './Practice'
 import PaperPdf from './PaperPdf'
 import { isGeneral, isBook, type PaperProps } from './papers'
+import { EssayReview, SpeechReview, TranscriptCompare, transcriptKey } from './OutputReview'
+import { localSpeech, transcribeTrack } from './deviceCoach'
 import './paperOral.css'
 
 const stamp = (at: number) =>
@@ -26,11 +28,17 @@ function clock(seconds: number) {
 // Keep the official document on the device. Only the learner's work belongs in the attempt.
 function Workspace({ item, children }: { item: PaperProps; children: ReactNode }) {
   const { paper, p, attempt } = item
-  const [sample, setSample] = useState(false)
+  const [requestedSample, setSample] = useState(false)
   const material = useRef<HTMLDivElement>(null)
   const response = useRef<HTMLDivElement>(null)
-  const hasExample = Boolean(attempt.done && paper.answerPages?.length)
+  const hasExample = Boolean(!item.exam && attempt.done && paper.answerPages?.length)
+  const sample = hasExample && requestedSample
   const writing = paper.kind === 'writing'
+  const lastGoal =
+    !item.exam && !attempt.done && attempt.mode === 'study'
+      ? item.history.find((a) => a.paperId === paper.id && a.done && a.values.reflection?.trim())?.values
+          .reflection
+      : undefined
   function jump(el: HTMLDivElement | null) {
     el?.scrollIntoView({ block: 'start' })
   }
@@ -70,18 +78,27 @@ function Workspace({ item, children }: { item: PaperProps; children: ReactNode }
           owner={p.userKey}
           doc={sample && isBook(paper.doc) ? paper.doc + 'key' : paper.doc}
           promptOnly={!sample}
+          study={
+            item.exam ? { paperId: paper.id, number: paper.part || 1, timed: true, review: false } : undefined
+          }
           promptNumber={paper.promptNumber}
           positionKey={paper.id}
           pages={hasExample && sample ? paper.answerPages : paper.pages}
           addWord={p.addWord}
           notify={p.notify}
-          title={paper.title}
+          title={(writing ? '写作' : '口语') + ' · ' + paper.title}
         />
       </div>
       <div className="po-response" ref={response}>
         <button className="pr-small po-jump" onClick={() => jump(material.current)}>
           ↑ 返回{hasExample ? '题目与示例' : '题目'}
         </button>
+        {lastGoal && (
+          <details className="po-example">
+            <summary>上次同题复盘 · {writing ? '这次准备怎么改？' : '这次试着换一种说法'}</summary>
+            <p>{lastGoal}</p>
+          </details>
+        )}
         {children}
         {hasExample && (
           <button
@@ -102,7 +119,7 @@ function Workspace({ item, children }: { item: PaperProps; children: ReactNode }
 function CollectActions({ item, selected = '' }: { item: PaperProps; selected?: string }) {
   const { p, paper } = item
   const excerpt = selected.trim()
-  const source = paper.title + ' · ' + paper.group
+  const source = (paper.kind === 'speaking' ? '口语' : '写作') + ' · ' + paper.title + ' · ' + paper.group
   return (
     <div className="pr-actions po-collect">
       <button
@@ -288,8 +305,8 @@ function WrittenResponse(item: PaperProps) {
             </div>
             <progress aria-label="最低字数达成进度" value={Math.min(count, target)} max={target} />
           </div>
-          <CollectActions item={item} selected={selection} />
-          {!done && (
+          {!item.exam && <CollectActions item={item} selected={selection} />}
+          {!done && !item.exam && (
             <>
               <small>草稿自动保存。手动保存版本后，可以对比改写前后的表达。</small>
               <div className="pr-row">
@@ -318,9 +335,10 @@ function WrittenResponse(item: PaperProps) {
             </>
           )}
         </section>
-        <Reflection item={item} />
+        {done && !item.exam && <EssayReview item={item} />}
+        {!item.exam && <Reflection item={item} />}
       </Workspace>
-      {previous && (
+      {!item.exam && previous && (
         <section className="pr-panel po-compare">
           <div className="pr-row">
             <h3>修改对照</h3>
@@ -356,7 +374,7 @@ function WrittenResponse(item: PaperProps) {
   )
 }
 
-type PaperClip = Clip
+type PaperClip = Clip & { transcript?: string }
 
 function stopRecorder(rec: MediaRecorder | null) {
   if (rec?.state === 'recording') rec.stop()
@@ -367,6 +385,18 @@ function useSpeech(item: PaperProps, limit: number) {
   const { attempt, p, paper } = item
   const owner = clipOwner(p.userKey)
   const [audio, setAudio] = useState<PaperClip[]>([])
+  const [enabled, requestText] = useState(false)
+  const [language, setLanguage] = useState<
+    'unavailable' | 'downloadable' | 'downloading' | 'available' | 'checking' | 'idle'
+  >('idle')
+  async function prepareSpeech(install = false) {
+    setLanguage('checking')
+    const state = await localSpeech(install)
+    if (live.current) {
+      setLanguage(state)
+      requestText(state === 'available')
+    }
+  }
   const [status, setStatus] = useState<'idle' | 'asking' | 'recording' | 'saving'>('idle')
   const [error, setError] = useState('')
   const [now, setNow] = useState(Date.now)
@@ -471,17 +501,26 @@ function useSpeech(item: PaperProps, limit: number) {
         return
       }
       const rec = new MediaRecorder(stream)
+      let endSpeech: ReturnType<typeof transcribeTrack>
       const chunks: Blob[] = []
       const at = Date.now()
       recorder.current = rec
       rec.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data)
       }
-      rec.onstop = () => {
+      rec.onstop = async () => {
+        const recordedSeconds = Math.floor((Date.now() - at) / 1000)
+        const pendingSpeech = endSpeech?.().catch(() => undefined)
         rec.stream.getTracks().forEach((track) => track.stop())
         recorder.current = null
+        const speech = await pendingSpeech
+        if (enabled && live.current && (!speech?.text || speech.partial))
+          setError(
+            speech?.text ? '转写提前停止，回听后可补全。' : '未得到转写。可手动输入或粘贴，未调用远程服务。'
+          )
         const clip = {
           at,
+          transcript: speech?.text,
           owner,
           title: paper.title + ' · ' + paper.group,
           paperId: paper.id,
@@ -502,12 +541,19 @@ function useSpeech(item: PaperProps, limit: number) {
         latest.current.patch({
           speechPhase: 'ended',
           speechUntil: 0,
-          spokenSeconds: Math.min(limit, Math.floor((Date.now() - at) / 1000)),
+          spokenSeconds: Math.min(limit, recordedSeconds),
           clipTimes: clip.blob.size ? [at, ...(values.clipTimes || [])] : values.clipTimes || [],
         })
       }
       window.speechSynthesis?.cancel()
       rec.start()
+      if (enabled) {
+        try {
+          endSpeech = transcribeTrack(stream.getAudioTracks()[0])
+        } catch {
+          /* Keep recording even if the installed recognizer fails. */
+        }
+      }
       setStatus('recording')
       start()
     } catch {
@@ -525,6 +571,11 @@ function useSpeech(item: PaperProps, limit: number) {
     if (!window.confirm('确定删除这段本机录音？删除后无法恢复。')) return
     try {
       await clips((s) => s.delete([owner, clip.at]))
+      try {
+        localStorage.removeItem(transcriptKey(owner, clip.at))
+      } catch {
+        if (live.current) setError('本机转写清理失败，请检查网站存储权限。')
+      }
       if (!live.current) return
       setAudio((all) => all.filter((c) => c.at !== clip.at))
       const ids: number[] = latest.current.attempt.values.clipTimes || []
@@ -533,19 +584,41 @@ function useSpeech(item: PaperProps, limit: number) {
       if (live.current) setError('本机录音删除失败，请稍后重试。')
     }
   }
-  return { audio, error, remaining, active, phase, status, start, stop, record, remove }
+  return {
+    audio,
+    error,
+    remaining,
+    active,
+    phase,
+    status,
+    start,
+    stop,
+    record,
+    remove,
+    enabled,
+    requestText,
+    language,
+    prepareSpeech,
+  }
 }
 
 function Playback({
   audio,
   item,
   remove,
+  repeat,
+  manual,
+  onManual,
 }: {
+  manual: boolean
+  onManual: (hasText: boolean) => void
+  repeat?: () => void
   audio: PaperClip[]
   item: PaperProps
   remove: (clip: PaperClip) => void
 }) {
   const { attempt } = item
+  const primaryPlayer = useRef<HTMLDivElement>(null)
   const [play, setPlay] = useState(0)
   const [compare, setCompare] = useState(0)
   const isCurrent = (c: PaperClip) => c.attemptId === attempt.id || attempt.values.clipTimes?.includes(c.at)
@@ -553,7 +626,7 @@ function Playback({
   const first = current.find((c) => c.at === play) || current[0]
   const others = audio.filter((c) => c !== first)
   const second = others.find((c) => c.at === compare) || others[0]
-  if (!audio.length) return null
+  const manualKey = transcriptKey(clipOwner(item.p.userKey), attempt.id)
   function player(clip: PaperClip, list: PaperClip[], choose: (id: number) => void, title: string) {
     return (
       <div>
@@ -575,9 +648,28 @@ function Playback({
   }
   return (
     <section className="pr-panel po-players">
-      <h3>{first && second ? '录音对比' : '录音回听'}</h3>
-      {first && player(first, current, setPlay, '本次回答')}
+      <h3>{first && second ? '录音对比' : first || second ? '录音回听' : '口语复说'}</h3>
+      {first && <div ref={primaryPlayer}>{player(first, current, setPlay, '本次回答')}</div>}
+      {first ? (
+        <SpeechReview
+          key={first.at}
+          storageKey={transcriptKey(first.owner, first.at)}
+          initial={first.transcript}
+          player={primaryPlayer}
+          repeat={repeat}
+        />
+      ) : null}
+      {(!first || manual) && (
+        <SpeechReview key={manualKey} storageKey={manualKey} onManual={onManual} repeat={repeat} />
+      )}
       {second && player(second, others, setCompare, isCurrent(second) ? '本次其他录音' : '同题其他录音')}
+      {second && (
+        <TranscriptCompare
+          key={second.at}
+          storageKey={transcriptKey(second.owner, second.at)}
+          initial={second.transcript}
+        />
+      )}
     </section>
   )
 }
@@ -589,16 +681,31 @@ function SpokenResponse(item: PaperProps) {
   const single = paper.part === 1 ? 30 : 60
   const limit = cue ? 120 : values.fullSet ? 300 : single
   const [selection, select] = useState('')
-  const { phase, active, remaining, status, audio, error, start, stop, record, remove } = useSpeech(
-    item,
-    limit
-  )
+  const oralZone = useRef<HTMLDivElement>(null)
+  const [manual, setManual] = useState(false)
+  const {
+    phase,
+    active,
+    remaining,
+    status,
+    audio,
+    error,
+    start,
+    stop,
+    record,
+    remove,
+    enabled,
+    requestText,
+    language,
+    prepareSpeech,
+  } = useSpeech(item, limit)
   const preparing = phase === 'prep'
   const speaking = phase === 'answer'
   const recording = status === 'recording'
   const pending = status === 'asking' || status === 'saving'
   const canSubmit = Boolean(
-    values.notes?.trim() ||
+    manual ||
+      values.notes?.trim() ||
       values.reflection?.trim() ||
       values.ratings?.some(Boolean) ||
       values.spokenSeconds ||
@@ -616,7 +723,7 @@ function SpokenResponse(item: PaperProps) {
           : '回答时间'
   return (
     <Workspace item={item}>
-      <section className="pr-panel po-oral">
+      <section className="pr-panel po-oral" ref={oralZone}>
         <div className="pr-row">
           <h3>{done ? '口语复盘' : '口语练习'}</h3>
           <span className="pr-tag">{paper.group}</span>
@@ -643,6 +750,38 @@ function SpokenResponse(item: PaperProps) {
                 >
                   整组练习 · 5 分钟
                 </button>
+              </div>
+            )}
+            {!active && (
+              <div className="po-recognition">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={enabled}
+                    disabled={pending || language === 'checking'}
+                    onChange={(e) => (e.target.checked ? void prepareSpeech() : requestText(false))}
+                  />
+                  录音时在本机转写英语
+                </label>
+                {language === 'checking' && <small>正在检查本机英语语音包…</small>}
+                {language === 'available' && enabled && (
+                  <small>录音结束后可回听校对。仅使用设备端识别。</small>
+                )}
+                {language === 'unavailable' && (
+                  <small>本机识别不可用。可在下方手动转写，录音功能不受影响。</small>
+                )}
+                {(language === 'downloadable' || language === 'downloading') && (
+                  <>
+                    <small>本机英语语音包尚未就绪。可选用浏览器下载语音包，不会上传录音。</small>
+                    <button
+                      className="pr-small"
+                      disabled={pending}
+                      onClick={() => prepareSpeech(language === 'downloadable')}
+                    >
+                      {language === 'downloadable' ? '下载并启用语音包' : '重新检查语音包'}
+                    </button>
+                  </>
+                )}
               </div>
             )}
             <div className={'po-timer' + (recording ? ' po-recording' : '')}>
@@ -706,7 +845,21 @@ function SpokenResponse(item: PaperProps) {
         )}
         <CollectActions item={item} selected={selection} />
       </section>
-      <Playback audio={audio} item={item} remove={remove} />
+      <Playback
+        audio={audio}
+        item={item}
+        manual={manual}
+        onManual={setManual}
+        remove={remove}
+        repeat={
+          done || active || pending
+            ? undefined
+            : () => {
+                oralZone.current?.scrollIntoView({ block: 'start' })
+                void record()
+              }
+        }
+      />
       <Reflection item={item} />
       {!done && (
         <div className="pr-row po-submit">
@@ -732,5 +885,5 @@ function SpokenResponse(item: PaperProps) {
 
 export default function PaperOral(item: PaperProps) {
   const View = item.paper.kind === 'speaking' ? SpokenResponse : WrittenResponse
-  return <View key={item.p.userKey + ':' + item.attempt.id} {...item} />
+  return <View key={item.p.userKey + ':' + item.attempt.id + ':' + item.paper.id} {...item} />
 }

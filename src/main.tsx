@@ -1,6 +1,7 @@
 import { useState, useEffect, useReducer, useMemo, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  FolderOpen,
   LayoutDashboard,
   BookOpen,
   LibraryBig,
@@ -29,6 +30,10 @@ import { Dashboard, Statistics, PlanDialog } from './Dashboard'
 import { LibraryView, Setup, type LibProps, type Start } from './Library'
 import Add, { type Seed } from './Add'
 import Practice from './Practice'
+import MaterialsCenter from './MaterialsCenter'
+import { useLocalGrades } from './localGrading'
+import { expireExams, nextExamDeadline } from './exam'
+import './review.css'
 import { importPack } from './pdfFiles'
 import { indexedBook, attemptsOf, expireAttempts, type PracticeData } from './papers'
 import Session from './Session'
@@ -48,6 +53,7 @@ const nav = [
   ['mock', '模拟考试', Timer],
   ['notes', '我的积累', NotebookPen],
   ['stats', '学习中心', ChartNoAxesColumn],
+  ['materials', '资料中心', FolderOpen],
   ['settings', '个人设置', Settings],
 ] as const
 const pageOf = () => nav.find(([k]) => k === location.hash.slice(1).split('/')[0])?.[0] || 'home'
@@ -215,7 +221,7 @@ function Studio({ user, label, failed }: { user: string; label: string; failed: 
     }
   }, [])
   useEffect(() => {
-    if (!config && ['home', 'words', 'stats', 'settings', 'notes'].includes(page)) return
+    if (!config && ['home', 'words', 'stats', 'settings', 'notes', 'materials'].includes(page)) return
     let tick = Date.now()
     function record() {
       const now = Date.now(),
@@ -272,15 +278,24 @@ function Studio({ user, label, failed }: { user: string; label: string; failed: 
     })
   }
   const save = (patch: PracticeData) => changePractice(() => patch)
+  useLocalGrades(user, s.practice, changePractice, store.ready)
   const deadline = useMemo(
-    () => Math.min(...attemptsOf(s.practice).map((a) => (!a.done && a.deadline) || Infinity)),
+    () =>
+      Math.min(
+        nextExamDeadline(s.practice),
+        ...attemptsOf(s.practice).map((a) => (!a.done && a.deadline) || Infinity)
+      ),
     [s.practice]
   )
   useEffect(() => {
     if (!Number.isFinite(deadline) || !store.ready) return
     function expire() {
       if (Date.now() < deadline) return
-      changePractice((data) => expireAttempts(data, Date.now()))
+      changePractice((data) => {
+        const now = Date.now(),
+          changes = expireAttempts(data, now)
+        return { ...changes, ...expireExams({ ...data, ...changes }, now) }
+      })
     }
     const timer = window.setTimeout(expire, Math.max(0, deadline - Date.now()) + 10)
     document.addEventListener('visibilitychange', expire)
@@ -294,7 +309,7 @@ function Studio({ user, label, failed }: { user: string; label: string; failed: 
     toggle(false)
     enter(null)
     if (location.hash !== '#' + k) location.hash = k
-    setPage(k as Page)
+    setPage(pageOf())
     window.scrollTo(0, 0)
   }
   function showSession(next: SessionConfig) {
@@ -436,7 +451,7 @@ function Studio({ user, label, failed }: { user: string; label: string; failed: 
   const title = nav.find(([k]) => k === page)?.[1]
   const local = user === 'local'
   const active = config ? 'words' : page
-  const [g1, g2, g3, g4] = [nav.slice(0, 2), nav.slice(2, 7), nav.slice(7, 9), nav.slice(9)]
+  const [g1, g2, g3, g4] = [nav.slice(0, 2), nav.slice(2, 7), nav.slice(7, 10), nav.slice(10)]
   return (
     <div className="app">
       {menu && <button className="shade" aria-label="关闭菜单" onClick={() => toggle(false)} />}
@@ -530,6 +545,13 @@ function Studio({ user, label, failed }: { user: string; label: string; failed: 
             <Statistics p={p} go={go} edit={() => edit(true)} />
           ) : page === 'words' ? (
             <LibraryView key={lib} {...p} />
+          ) : page === 'materials' ? (
+            <MaterialsCenter
+              owner={user}
+              data={s.practice}
+              notify={notify}
+              addWord={(word, example, source) => add({ word, example, source })}
+            />
           ) : page === 'settings' ? (
             <Preferences
               store={store}

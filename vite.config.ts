@@ -5,8 +5,11 @@ export default defineConfig(({ mode }) => ({
   plugins: [react()],
   build: {
     target: 'es2022',
-    assetsInlineLimit: 800000,
-    chunkSizeWarningLimit: mode === 'offline' ? 2600 : 2100,
+    // Online OCR is lazy. Standalone copies include both engine and English model.
+    assetsInlineLimit: (name, bytes) =>
+      (mode === 'offline' && /(?:tesseract-core-lstm\.wasm\.js|eng\.traineddata\.gz)$/.test(name)) ||
+      bytes.length < 800000,
+    chunkSizeWarningLimit: mode === 'offline' ? 12000 : 2100,
     rollupOptions: { output: { inlineDynamicImports: mode === 'offline' } },
   },
 }))

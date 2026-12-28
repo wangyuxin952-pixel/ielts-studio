@@ -57,3 +57,51 @@
     flex: auto;
   }
 }
+
+.pa-audio > *,
+.pa-review > *,
+.pa-review :is(select, input, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.pa-audio audio[hidden] {
+  display: none;
+}
+.pa-saved {
+  border-top: 1px solid var(--pr-line);
+  padding-top: 10px;
+}
+.pa-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  background: #f5f8ff;
+  border: 1px solid #dbe6fa;
+  border-radius: 12px;
+}
+.pr-root .pa-review textarea {
+  width: 100%;
+  min-height: 78px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.pr-root .pa-review :is(input, select) {
+  width: auto;
+  flex: 1 1 150px;
+}
+.pr-root .pa-review select:last-child {
+  flex: 3 1 240px;
+}
+.pa-audio p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .pa-review {
+    padding: 10px;
+  }
+  .pr-root .pa-review button,
+  .pr-root .pa-saved button {
+    flex: auto;
+  }
+}

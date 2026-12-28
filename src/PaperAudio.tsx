@@ -1,106 +1,114 @@
 import { useEffect, useRef, useState } from 'react'
 import { ExternalLink, Headphones, Pause, Play, RotateCcw, Trash2, Upload } from 'lucide-react'
-import type { PaperProps } from './papers'
-import { attachedAudio } from './pdfFiles'
+import type { Paper, PaperProps } from './papers'
+import { attachedAudio, paperFile } from './pdfFiles'
+import {
+  audioScope,
+  localAudio,
+  replaceAudio,
+  stamp,
+  verifyTrack,
+  type AudioKey,
+  type Phrase,
+} from './listeningLocal'
+import { PhraseReview } from './PhraseReview'
 import './paperAudio.css'
 
 type AudioProps = Pick<PaperProps, 'p' | 'paper' | 'attempt' | 'patch'>
-type AudioKey = [string, string, string]
+type CheckProps = { owner: string; paper: Paper; onReady: (ready: boolean) => void }
+type SourceProps = { scope: AudioKey; paper: Paper } & (
+  | { session: AudioProps; onReady?: never }
+  | { session?: never; onReady: CheckProps['onReady'] }
+)
 
-// Never write a File, a file name or an object URL to the synced practice state.
-function localAudio(key: AudioKey, files?: File[]): Promise<File[]> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('ielts-studio-paper-audio', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('tracks')
-    request.onerror = () => reject(request.error)
-    request.onsuccess = () => {
-      const db = request.result
-      try {
-        const tx = db.transaction('tracks', files ? 'readwrite' : 'readonly')
-        const store = tx.objectStore('tracks')
-        const op = files ? (files.length ? store.put(files, key) : store.delete(key)) : store.get(key)
-        tx.oncomplete = () => resolve(files || op.result || [])
-        tx.onabort = () => reject(tx.error)
-      } catch (e) {
-        reject(e)
-      } finally {
-        db.close()
-      }
-    }
-  })
+export async function audioCount(owner: string, paper: Paper): Promise<number> {
+  if (paper.kind !== 'listening') return 0
+  const files = await localAudio(audioScope(owner, paper.id))
+  if (files.length || !paper.audioUrl) return files.length
+  return (await paperFile(owner, paper.doc))?.audio?.[paper.id]?.size ? 1 : 0
 }
 
-const stamp = (value: number) =>
-  [Math.floor(value / 60), Math.floor(value % 60)].map((n) => String(n).padStart(2, '0')).join(':')
+export function SoundCheck({ owner, paper, onReady }: CheckProps) {
+  const scope = audioScope(owner, paper.id)
+  return <AudioSource paper={paper} scope={scope} onReady={onReady} key={JSON.stringify(scope)} />
+}
 
 export default function PaperAudio(props: AudioProps) {
-  const scope: AudioKey = [location.pathname.replace(/index\.html$/, ''), props.p.userKey, props.paper.id]
-  return <AudioSource {...props} scope={scope} key={JSON.stringify([...scope, props.attempt.id])} />
+  const scope = audioScope(props.p.userKey, props.paper.id)
+  return (
+    <AudioSource
+      session={props}
+      paper={props.paper}
+      scope={scope}
+      key={JSON.stringify([...scope, props.attempt.id])}
+    />
+  )
 }
 
-function AudioSource({ scope, ...props }: AudioProps & { scope: AudioKey }) {
-  const { paper, attempt } = props
+function AudioSource({ scope, session, onReady, paper }: SourceProps) {
+  const owner = scope[1]
+  const timed = session?.attempt.mode === 'timed' && !session.attempt.done
+  const url = paper.audioUrl?.startsWith('https://') ? paper.audioUrl : undefined
   const [files, setFiles] = useState<File[]>([])
   const [attachment, setAttachment] = useState<Blob>()
-  const [loadingSource, setLoadingSource] = useState(!!paper.audioUrl?.startsWith('https://'))
   const [busy, pending] = useState(true)
+  const [blocked, block] = useState(false)
   const [error, warn] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  const timed = attempt.mode === 'timed' && !attempt.done
-  const url = paper.audioUrl?.startsWith('https://') ? paper.audioUrl : undefined
-
+  const checked = useRef(onReady)
+  checked.current = onReady
   useEffect(() => {
-    let active = true
-    localAudio(scope)
-      .then((items) => {
-        if (active) setFiles(items)
-      })
-      .catch(() => {
-        if (active) warn('本机存储不可用。可选择本机录音，本次播放后需重新导入。')
-      })
-      .finally(() => {
-        if (active) pending(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [scope[0], scope[1], scope[2]])
-
-  useEffect(() => {
-    if (!url) return
     let revision = 0
-    function load() {
+    async function load() {
       const current = ++revision
-      attachedAudio(props.p.userKey, paper.doc, paper.id)
-        .catch(() => undefined)
-        .then((blob) => {
-          if (current !== revision) return
-          setAttachment(blob)
-          setLoadingSource(false)
+      checked.current?.(false)
+      pending(true)
+      block(false)
+      try {
+        const items = await localAudio(scope).catch(() => {
+          if (current === revision) warn('本机音频库不可用，请检查浏览器存储权限。')
+          return []
         })
+        const blob =
+          !items.length && url
+            ? await attachedAudio(owner, paper.doc, paper.id).catch(() => undefined)
+            : undefined
+        if (current !== revision) return
+        setFiles(items)
+        setAttachment(blob)
+        // Old imports predate decoder checks. Verify every additional track
+        // before offering the first track for an actual playback test.
+        if (checked.current) {
+          for (const file of items.slice(1)) {
+            if (current !== revision) return
+            await verifyTrack(file)
+          }
+        }
+        if (current === revision) pending(false)
+      } catch (e) {
+        if (current !== revision) return
+        warn(e instanceof Error ? e.message : '请检查本套录音。')
+        // Keep the broken set removable. Falling back to the URL here would
+        // check different audio from the files used during the timed run.
+        block(true)
+        pending(false)
+      }
     }
     function changed(e: Event) {
       const detail = (e as CustomEvent).detail
-      if (!detail || (detail.owner === props.p.userKey && detail.doc === paper.doc)) load()
+      if (!detail || (detail.owner === owner && detail.doc === paper.doc && !detail.audioOnly)) void load()
     }
-    load()
+    void load()
     window.addEventListener('paperfiles', changed)
     return () => {
       revision++
+      checked.current?.(false)
       window.removeEventListener('paperfiles', changed)
     }
-  }, [props.p.userKey, paper.doc, paper.id, url])
+  }, [owner, paper.doc, paper.id, url])
 
   async function replace(list: File[]) {
-    if (
-      list.some(
-        (file) =>
-          !file.size || (!/^audio\//i.test(file.type) && !/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(file.name))
-      )
-    ) {
-      warn('请选择非空的音频文件，例如 MP3 或 M4A。')
-      return
-    }
+    if (timed || busy) return
     if (
       files.length &&
       !confirm(
@@ -111,88 +119,234 @@ function AudioSource({ scope, ...props }: AudioProps & { scope: AudioKey }) {
     )
       return
     list.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }))
+    checked.current?.(false)
     warn('')
     pending(true)
     try {
-      await localAudio(scope, list)
-      setFiles(list)
-    } catch {
-      if (list.length) {
-        setFiles(list)
+      for (const file of list) {
+        if (!file.size || (!/^audio\//i.test(file.type) && !/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(file.name)))
+          throw new Error('请选择非空的音频文件，例如 MP3 或 M4A。')
+        await verifyTrack(file)
+      }
+      try {
+        await replaceAudio(scope, list)
+        window.dispatchEvent(
+          new CustomEvent('paperfiles', { detail: { owner, doc: paper.doc, audioOnly: true } })
+        )
+      } catch {
+        if (!list.length || onReady) {
+          warn(
+            list.length
+              ? '录音保存失败，请检查本机存储空间和权限，或使用自由练习。'
+              : '未能清除本机音频，请检查浏览器存储权限后重试。'
+          )
+          return
+        }
         warn('未能保存到本机。本次可正常播放，重新打开后请再次导入。')
-      } else warn('未能清除本机音频，请检查浏览器存储权限后重试。')
+      }
+      setAttachment(
+        !list.length && url
+          ? await attachedAudio(owner, paper.doc, paper.id).catch(() => undefined)
+          : undefined
+      )
+      setFiles(list)
+      block(false)
+    } catch (e) {
+      warn((e instanceof Error ? e.message : '请检查录音文件。') + (files.length ? '原录音已保留。' : ''))
     } finally {
       pending(false)
     }
   }
 
   return (
-    <section className="pr-panel pa-audio" aria-label="听力录音">
+    <section className="pr-panel pa-audio" aria-label={onReady ? '考前试听' : '听力录音'}>
       <div className="pr-row">
         <div className="pr-actions">
           <h3>
             <Headphones />{' '}
-            {files.length ? '本机录音' : attachment ? '资料包录音' : url ? '官方录音' : '听力录音'}
+            {onReady
+              ? '考前试听'
+              : files.length
+                ? '本机录音'
+                : attachment
+                  ? '资料包录音'
+                  : url
+                    ? '官方录音'
+                    : '听力录音'}
           </h3>
-          <span className="pr-tag">{timed ? '限时模拟' : attempt.done ? '复盘精听' : '自由精听'}</span>
+          <span className="pr-tag">
+            {onReady ? '不计时' : timed ? '限时模拟' : session.attempt.done ? '复盘精听' : '自由精听'}
+          </span>
         </div>
-        <div className="pr-actions">
-          {url && (
-            <a target="_blank" rel="noopener noreferrer" href={url}>
-              打开官方音频 <ExternalLink />
-            </a>
-          )}
-          <input
-            hidden
-            type="file"
-            multiple
-            accept="audio/*,.mp3,.m4a"
-            ref={input}
-            aria-label="选择本套听力音频"
-            onChange={(e) => {
-              const items = Array.from(e.currentTarget.files || [])
-              e.currentTarget.value = ''
-              if (items.length) void replace(items)
-            }}
-          />
-          <button
-            disabled={busy}
-            className={!files.length && !url ? 'pr-primary' : 'pr-small'}
-            onClick={() => input.current?.click()}
-          >
-            <Upload /> {files.length ? '更换音频' : '导入音频'}
-          </button>
-          {!!files.length && (
-            <button className="pr-small" disabled={busy} onClick={() => void replace([])}>
-              <Trash2 /> 移除音频
+        {!timed && (
+          <div className="pr-actions">
+            {url && (
+              <a target="_blank" rel="noopener noreferrer" href={url}>
+                打开官方音频 <ExternalLink />
+              </a>
+            )}
+            <input
+              hidden
+              type="file"
+              multiple
+              accept="audio/*,.mp3,.m4a"
+              ref={input}
+              aria-label="选择本套听力音频"
+              onChange={(e) => {
+                const items = Array.from(e.currentTarget.files || [])
+                e.currentTarget.value = ''
+                if (items.length) void replace(items)
+              }}
+            />
+            <button
+              type="button"
+              disabled={busy}
+              className={!files.length && !url ? 'pr-primary' : 'pr-small'}
+              onClick={() => input.current?.click()}
+            >
+              <Upload /> {files.length ? '更换音频' : '导入音频'}
             </button>
-          )}
-        </div>
+            {!!files.length && (
+              <button type="button" className="pr-small" disabled={busy} onClick={() => void replace([])}>
+                <Trash2 /> 移除音频
+              </button>
+            )}
+          </div>
+        )}
       </div>
-      {!url && !files.length && !busy && (
-        <p>这套教材 PDF 不含录音。请导入对应试卷的整段音频，或一次选择多段录音。</p>
-      )}
-      {busy || loadingSource ? (
-        <small role="status">正在读取本机音频…</small>
+      {busy ? (
+        <small role="status">正在检查录音…</small>
+      ) : blocked ? (
+        <p>请更换或移除当前录音，再重新试听。</p>
+      ) : !files.length && !url ? (
+        <p>
+          {timed
+            ? '本机缺少本套录音，请回到考前试听检查录音。'
+            : '请导入本套试卷的整段录音，或一次选择多段录音。'}
+        </p>
+      ) : onReady ? (
+        <Preview files={files} url={url} attachment={attachment} onReady={onReady} />
       ) : (
-        (!!files.length || !!url) && (
-          <Player
-            {...props}
-            files={files}
-            url={url}
-            attachment={attachment}
-            key={timed ? 'timed' : 'study'}
-            checkpoint={'ielts-listening:' + JSON.stringify(scope)}
-          />
-        )
+        <Player
+          {...session}
+          scope={scope}
+          files={files}
+          url={url}
+          attachment={attachment}
+          key={timed ? 'timed' : 'study'}
+          checkpoint={'ielts-listening:' + JSON.stringify(scope)}
+        />
       )}
       {error && (
         <p className="pa-alert" role="alert">
           {error}
         </p>
       )}
-      <small>导入的音频按文件名顺序播放，仅保存在本机当前账号下，不上传或同步。</small>
+      {!timed && <small>导入的音频按文件名顺序播放，仅保存在本机当前账号下，不上传或同步。</small>}
     </section>
+  )
+}
+
+function Preview({
+  files,
+  url,
+  attachment,
+  onReady,
+}: {
+  files: File[]
+  url?: string
+  attachment?: Blob
+  onReady: CheckProps['onReady']
+}) {
+  const audio = useRef<HTMLAudioElement>(null)
+  const [state, setState] = useState<'idle' | 'loading' | 'playing' | 'ready' | 'failed'>('idle')
+  const blob = files[0] || attachment
+  useEffect(() => {
+    if (state !== 'loading') return
+    const timeout = window.setTimeout(() => {
+      audio.current?.pause()
+      setState('failed')
+    }, 12000)
+    return () => window.clearTimeout(timeout)
+  }, [state])
+  useEffect(() => {
+    const player = audio.current!
+    const src = blob ? URL.createObjectURL(blob) : url!
+    player.src = src
+    return () => {
+      player.pause()
+      player.removeAttribute('src')
+      player.load()
+      if (blob) URL.revokeObjectURL(src)
+    }
+  }, [blob, url])
+  function fail() {
+    if (!audio.current) return
+    setState('failed')
+    onReady(false)
+  }
+  function start() {
+    const player = audio.current!
+    if (state === 'playing') return player.pause()
+    if (state === 'failed') player.load()
+    onReady(false)
+    player.currentTime = 0
+    setState('loading')
+    void player.play().catch(fail)
+  }
+  return (
+    <>
+      <small className="pa-caption">
+        {files.length
+          ? '本机共 ' + files.length + ' 段 · ' + files[0].name
+          : attachment
+            ? '资料包录音'
+            : '官方在线录音'}
+      </small>
+      <audio
+        ref={audio}
+        hidden
+        preload="none"
+        aria-label="试听音频"
+        onError={fail}
+        onPlaying={() => {
+          setState('playing')
+          onReady(true)
+        }}
+        onPause={() => setState((prev) => (prev === 'playing' ? 'ready' : prev))}
+        onTimeUpdate={(e) => {
+          if (e.currentTarget.currentTime >= 5) e.currentTarget.pause()
+        }}
+      />
+      <div className="pr-actions">
+        <button type="button" disabled={state === 'loading'} onClick={start}>
+          {state === 'playing' ? (
+            <>
+              <Pause />
+              停止试听
+            </>
+          ) : (
+            <>
+              <Play />
+              {state === 'ready' ? '再次试听' : '试听 5 秒'}
+            </>
+          )}
+        </button>
+        {state === 'failed' ? (
+          <p role="alert" className="pa-alert">
+            录音未能播放，请重试或更换音频。
+          </p>
+        ) : (
+          <small role="status">
+            {state === 'loading'
+              ? '正在加载…'
+              : state === 'ready' || state === 'playing'
+                ? '录音可播放。请确认音量和试卷是否正确。'
+                : '请先试听，确认能听到声音后再开始限时训练。'}
+          </small>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -214,7 +368,9 @@ function Player({
   url,
   attachment,
   checkpoint,
-}: AudioProps & { files: File[]; url?: string; attachment?: Blob; checkpoint: string }) {
+  scope,
+  paper,
+}: AudioProps & { scope: AudioKey; files: File[]; url?: string; attachment?: Blob; checkpoint: string }) {
   const timed = attempt.mode === 'timed' && !attempt.done
   const played = timed && !!attempt.values.listenPlayed
   const [track, setTrack] = useState(() => {
@@ -230,10 +386,26 @@ function Player({
   const [b, setB] = useState<number>()
   const audio = useRef<HTMLAudioElement>(null)
   const advance = useRef(false)
+  const pendingClip = useRef<Phrase | null>(null)
   const resume = useRef(timed ? savedPosition(checkpoint, attempt.id, track) : 0)
   const file = files[track]
   const [online, fallback] = useState(false)
   const blob = file || (!online && attachment)
+  const source = files.length ? JSON.stringify(files.map((f) => [f.name, f.size, f.lastModified])) : url || ''
+  function replay(item: Phrase) {
+    if (timed || !audio.current || item.source !== source) return
+    if (item.track !== track) {
+      pendingClip.current = item
+      advance.current = true
+      resume.current = item.start
+      setTrack(item.track)
+      return
+    }
+    setA(item.start)
+    setB(item.end)
+    audio.current.currentTime = item.start
+    play()
+  }
 
   function savePosition(t: number) {
     try {
@@ -250,8 +422,9 @@ function Player({
     setError(false)
     setDuration(0)
     setSeconds(Math.floor(resume.current))
-    setA(0)
-    setB(undefined)
+    setA(pendingClip.current?.start ?? 0)
+    setB(pendingClip.current?.end)
+    pendingClip.current = null
     player.src = src
     if (advance.current) {
       advance.current = false
@@ -442,7 +615,7 @@ function Player({
               setB(undefined)
             }}
           >
-            设 A　{stamp(a)}
+            设 A　{stamp(a, true)}
           </button>
           {b === undefined ? (
             <button disabled={!duration} onClick={loop}>
@@ -450,7 +623,7 @@ function Player({
             </button>
           ) : (
             <button className="selected" onClick={() => setB(undefined)}>
-              B　{stamp(b)} · 取消循环
+              B　{stamp(b, true)} · 取消循环
             </button>
           )}
           {error && attachment && !file && !online && (
@@ -468,6 +641,20 @@ function Player({
             </button>
           )}
         </div>
+      )}
+      {!timed && (
+        <PhraseReview
+          p={p}
+          attempt={attempt}
+          paper={paper}
+          scope={scope}
+          source={source}
+          start={a}
+          end={b}
+          track={track}
+          replay={replay}
+          pause={() => audio.current?.pause()}
+        />
       )}
     </>
   )

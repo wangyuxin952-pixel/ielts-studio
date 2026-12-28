@@ -1,4 +1,5 @@
 export type Library = 'system' | 'mine'
+export type WordSkill = 'reading' | 'listening' | 'writing' | 'speaking'
 export type Word = {
   id: string
   word: string
@@ -10,6 +11,9 @@ export type Word = {
   translation?: string
   collocation?: string
   synonym?: string
+  derivatives?: string
+  usage?: string
+  skills?: WordSkill[]
   source?: string
   note?: string
   added?: number

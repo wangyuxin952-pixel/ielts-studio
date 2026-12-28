@@ -1,7 +1,9 @@
 import type { Word } from './types'
 import all from './words.json'
+import notes from './vocabulary.json'
+import { withContext } from './wordTags'
 import { norm } from './model'
-export const system = all as Word[]
+export const system = withContext(all, notes)
 const index = new Map(system.map((w) => [norm(w.word), w]))
 type Lex = { zh: string; phonetic?: string }
 const cache = new Map<string, Promise<Record<string, Lex>>>()
@@ -25,8 +27,9 @@ async function chunk(name: string) {
 export async function lookup(text: string): Promise<Partial<Word>> {
   const k = norm(text)
   if (index.has(k)) {
-    const { word, zh, example, phonetic, translation, topic, collocation, synonym } = index.get(k)!
-    return { word, zh, example, phonetic, translation, topic, collocation, synonym }
+    const { word, zh, example, phonetic, translation, topic, collocation, synonym, derivatives, usage } =
+      index.get(k)!
+    return { word, zh, example, phonetic, translation, topic, collocation, synonym, derivatives, usage }
   }
   const name = k
     .replace(/[^a-z]/g, '')

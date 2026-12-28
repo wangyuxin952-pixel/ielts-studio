@@ -1,5 +1,5 @@
 import type { Paper } from './papers.ts'
-import { choiceLabels } from './cambridge8.ts'
+import { choiceLabels } from './c8Choices.ts'
 import { questionRange as numbers } from './paperGrading.ts'
 
 export type ReadingBlock = {

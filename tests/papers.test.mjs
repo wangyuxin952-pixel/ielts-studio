@@ -131,16 +131,17 @@ test('a later offline draft cannot reopen a submission or duplicate the same log
   assert.equal(history[0].score, 1)
 })
 
-test('Cambridge 8 maps every question, transcript and writing response to the correct volume', async () => {
+test('Cambridge 8 keeps all 40 original questions, transcripts and writing responses for old attempts', async () => {
   const { c8Pages, c8Options, c8Warning } = await import('../src/cambridge8.ts')
-  const book = papers.filter((p) => p.doc === 'c8')
+  const book = papers.filter((p) => p.doc === 'c8' && (!p.keyId || p.keyId === p.id))
   assert.equal(book.length, 34)
   assert.equal(new Set(book.flatMap((p) => p.pages)).size, 120)
   assert.equal(
     new Set(book.flatMap((p) => [...(p.answerPages || []), ...(p.transcriptPages || [])])).size,
     44
   )
-  for (const p of book.filter((p) => p.first)) {
+  for (const original of book.filter((p) => p.first)) {
+    const p = { ...original, questionIds: Array.from({ length: 40 }, (_, i) => i + 1) }
     assert.equal(p.last, 40)
     assert.equal(materials(p)[1], 'c8key')
     for (let i = 1; i <= 40; i++) {

@@ -31,6 +31,7 @@ import {
   type Question,
 } from './lessons'
 import './practice.css'
+import ExamRoom from './ExamRoom'
 import PaperStudio from './PaperStudio'
 import type { PracticeData } from './papers'
 
@@ -66,7 +67,7 @@ const pages = {
   listening: [Headphones, '听力训练', '从听懂大意开始，再带着问题听细节，最后逐句听写、跟读。'],
   speaking: [Mic, '口语训练', '用自己的话作答，回听录音，选一个细节再练一次。'],
   writing: [PenLine, '写作训练', '按题目限时练习，保存每一稿，对照修改前后的表达。'],
-  mock: [Timer, '限时小测', '用原创短练习检查阶段表现。练习分数不换算为雅思成绩。'],
+  mock: [Timer, '模拟考试', '按顺序完成听力、阅读和写作，或用短测检查阶段表现。练习结果不换算为雅思成绩。'],
   notes: [NotebookPen, '我的积累', '回到原来的语境，整理有用的表达和容易出错的题目。'],
 } as const
 const all = [...reading, ...listening]
@@ -80,20 +81,8 @@ const stamp = (at: number) =>
     minute: '2-digit',
   })
 const format = (s: number) => [Math.floor(s / 60), s % 60].map((v) => String(v).padStart(2, '0')).join(':')
-const norm = (s = '') =>
-  s
-    .trim()
-    .toLowerCase()
-    .replace(/[\u2019']/g, '')
-    .replace(/(\d)\.(\d\d)$/, '$1:$2')
-    .replace(/[.,?!]/g, '')
-    .replace(/\s+/g, ' ')
-const right = (value: string | undefined, q: Question) => {
-  const a = norm(value)
-  if (q.answer === '6:15') return /^(?:0?6|18):?15(?:\s*pm)?$/.test(a) || a === 'six fifteen'
-  if (q.answer === '45') return ['45', '£45', 'forty-five', 'forty five'].includes(a)
-  return a === norm(q.answer)
-}
+import { normDaily as norm, dailyRight as right, observations, mistakes } from './review'
+import ReviewCenter from './ReviewCenter'
 const letter = (n: number) => String.fromCharCode(65 + n)
 const isL = (lesson: Lesson) => lesson.id.startsWith('l')
 const noteButton = (onClick: () => void, label = '收藏') => (
@@ -195,7 +184,9 @@ export default function Practice(p: Props) {
       {p.page === 'notes' ? (
         <Notes {...ctx} />
       ) : p.page === 'mock' ? (
-        <PracticeList {...ctx} />
+        <ExamRoom p={ctx} changePractice={p.changePractice}>
+          <PracticeList {...ctx} />
+        </ExamRoom>
       ) : (
         <PaperStudio p={ctx} kind={p.page} changePractice={p.changePractice}>
           {p.page === 'speaking' ? (
@@ -251,7 +242,7 @@ function PracticeList(p: Context) {
       {p.page === 'listening' && <LocalAudio notify={p.notify} />}
       {mock ? (
         <section className="pr-panel">
-          <h2>选择模拟练习</h2>
+          <h2>原创限时小测</h2>
           <div className="pr-row">
             <div className="pr-tabs">
               {['读听综合', '阅读', '听力'].map((k) => (
@@ -1735,7 +1726,7 @@ function Writing(p: Context) {
   )
 }
 function Notes(p: Context) {
-  const [tab, choose] = useState('全部笔记'),
+  const [tab, choose] = useState(location.hash.startsWith('#notes/wrong') ? '错题本' : '全部笔记'),
     [search, find] = useState('')
   const [attempts, mark] = useState<Record<string, string>>({}),
     [shown, show] = useState<Record<string, boolean>>({})
@@ -1745,30 +1736,7 @@ function Notes(p: Context) {
   const filtered = notes.filter(
     (n) => (tab === '全部笔记' || tab === n.type) && match(n.text + n.comment + n.source)
   )
-  const errors = useMemo(() => {
-    const seen = new Set<string>()
-    return logsOf(p).flatMap((e) =>
-      e.answers
-        ? all
-            .filter((l) => e.lessons?.includes(l.id))
-            .flatMap((l) =>
-              l.qs.flatMap((q, i) => {
-                const key = l.id + '-' + i
-                if (
-                  olderSet(e, l, i) ||
-                  seen.has(key) ||
-                  (e.filter && q.type !== e.filter && e.filter !== '@' + key)
-                )
-                  return []
-                seen.add(key)
-                if (right(e.answers?.[key], q)) return []
-                return [{ e, l, q, key }]
-              })
-            )
-        : []
-    )
-  }, [p.data.logs])
-  const wrong = errors.filter(({ e, l, q, key }) => match(l.title + q.stem + (e.reasons?.[key] || '')))
+  const errors = useMemo(() => mistakes(observations(p.data)), [p.data])
   return (
     <>
       <div className="pr-row">
@@ -1779,111 +1747,98 @@ function Notes(p: Context) {
               className={t === tab ? 'selected' : ''}
               onClick={() => {
                 choose(t)
+                history.replaceState(null, '', t === '错题本' ? '#notes/wrong' : '#notes')
                 find('')
               }}
             >
               {t}
-              {t === '错题本' ? ' ' + errors.length : ''}
+              {t === '错题本' ? ' ' + errors.filter((e) => !e.mastered).length : ''}
             </button>
           ))}
         </div>
       </div>
-      {tab === '错题本' && (
-        <div className="pr-actions">
-          <a href="#listening/history/wrong">
-            查看真题听力错题 <ChevronRight />
-          </a>
-          <a href="#reading/history/wrong">
-            查看真题阅读错题 <ChevronRight />
-          </a>
-        </div>
-      )}
       <div className="pr-row">
         <input
+          style={{ flex: 1 }}
           type="search"
           placeholder="搜索内容、来源或错因"
           value={search}
           onChange={(e) => find(e.target.value)}
         />
-        <button
-          className="pr-primary"
-          onClick={() => p.collect('', '', kinds.includes(tab) ? tab : kinds[0])}
-        >
-          <Plus />
-          新建笔记
-        </button>
+        {tab !== '错题本' && (
+          <button
+            className="pr-primary"
+            onClick={() => p.collect('', '', kinds.includes(tab) ? tab : kinds[0])}
+          >
+            <Plus />
+            新建笔记
+          </button>
+        )}
       </div>
       {tab === '错题本' ? (
-        <>
-          <p>列出最近一次还没答对的听力与阅读题目。独立重做答对后，该题将移出错题本。</p>
-          {!wrong.length && (
-            <section className="pr-panel pr-hint">
-              <Check />
-              没有待重做的题目
-            </section>
-          )}
-          {wrong.map(({ l, q, key, e }) => (
-            <section className="pr-panel" key={key}>
-              <div className="pr-row">
-                <b>{l.title}</b>
-                <small>
-                  {e.reasons?.[key] || q.type} · {stamp(e.at)}
-                </small>
-              </div>
-              {isL(l) ? (
-                <Player {...p} once={false} text={false} revealed={false} l={l} />
-              ) : (
-                <details>
-                  <summary>展开阅读材料</summary>
-                  {l.lines.map((s, i) => (
-                    <p lang="en" key={i}>
-                      {letter(i)}　{s}
-                    </p>
-                  ))}
-                </details>
-              )}
-              <p lang="en">{q.stem}</p>
-              <VisualPrompt id={key} />
-              <QuestionInput
-                q={q}
-                value={attempts[key] || ''}
-                onChange={(v) => {
-                  mark({ ...attempts, [key]: v })
-                  show({ ...shown, [key]: false })
-                }}
-              />
-              <div className="pr-row">
-                <button
-                  disabled={!attempts[key]?.trim()}
-                  onClick={() => {
-                    if (right(attempts[key], q)) {
+        <ReviewCenter p={p} items={errors} query={search}>
+          {(x) => {
+            const l = x.lesson!,
+              q = l.qs[x.n - 1],
+              key = l.id + '-' + (x.n - 1)
+            return (
+              <section>
+                {isL(l) ? (
+                  <Player {...p} once={false} text={false} revealed={false} l={l} />
+                ) : (
+                  <details>
+                    <summary>展开阅读材料</summary>
+                    {l.lines.map((s, i) => (
+                      <p lang="en" key={i}>
+                        {letter(i)}　{s}
+                      </p>
+                    ))}
+                  </details>
+                )}
+                <p lang="en">{q.stem}</p>
+                <VisualPrompt id={key} />
+                <QuestionInput
+                  q={q}
+                  value={attempts[key] || ''}
+                  onChange={(v) => {
+                    mark({ ...attempts, [key]: v })
+                    show({ ...shown, [key]: false })
+                  }}
+                />
+                <div className="pr-row">
+                  <button
+                    disabled={!attempts[key]?.trim()}
+                    onClick={() => {
+                      const ok = right(attempts[key], q)
                       addLog(p, {
                         kind: 'notes',
                         title: '错题重练 · ' + l.title,
                         at: Date.now(),
-                        answers: { [key]: q.answer },
+                        answers: { [key]: attempts[key] },
                         lessons: [l.id],
                         filter: '@' + key,
-                        score: 1,
+                        score: Number(ok),
                         total: 1,
                       })
-                      p.notify('回答正确，已移出错题本。')
-                    } else show({ ...shown, [key]: true })
-                  }}
-                >
-                  核对答案
-                </button>
-              </div>
-              {shown[key] && (
-                <div className="pr-answer">
-                  <b>参考答案　{q.answer}</b>
-                  <p>{l.lines[q.line - 1]}</p>
-                  {q.why}
+                      mark({ ...attempts, [key]: '' })
+                      show({ ...shown, [key]: !ok })
+                      p.notify(ok ? '回答正确，复习进度已保存。' : '已记录错题，请对照原文再试。')
+                    }}
+                  >
+                    核对答案
+                  </button>
                 </div>
-              )}
-            </section>
-          ))}
-        </>
+                {shown[key] && (
+                  <div className="pr-answer">
+                    <b>参考答案　{q.answer}</b>
+                    <p>{l.lines[q.line - 1]}</p>
+                    {q.why}
+                  </div>
+                )}
+              </section>
+            )
+          }}
+        </ReviewCenter>
       ) : filtered.length ? (
         <div className="pr-grid">
           {filtered.map((n) => (

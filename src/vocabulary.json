@@ -1,0 +1,1356 @@
+{
+  "research": {
+    "derivatives": "researcher · researching",
+    "usage": "写作中 research 通常不可数，单项研究可用 a study。"
+  },
+  "benefit": {
+    "derivatives": "beneficial · beneficiary",
+    "usage": "写作中 benefit from 后接受益的来源。"
+  },
+  "increase": {
+    "derivatives": "increasing · increasingly",
+    "usage": "图表写作区分 increase by（增加量）与 increase to（终值）。"
+  },
+  "approach": {
+    "derivatives": "approachable · approaching",
+    "usage": "写作用 an approach to 加名词或动名词介绍方法。"
+  },
+  "evidence": {
+    "derivatives": "evident · evidently",
+    "usage": "写作中 evidence 常不可数，一条证据可用 a piece of evidence。"
+  },
+  "reduce": {
+    "derivatives": "reduction · reduced",
+    "usage": "图表写作中 reduced by 引出降幅，reduced to 引出降后数值。"
+  },
+  "community": {
+    "derivatives": "communal · community-based",
+    "usage": "阅读中 community 可以是地方居民，也可以是有共同兴趣的人群。"
+  },
+  "address": {
+    "derivatives": "addressing · unaddressed",
+    "usage": "阅读中 address 作动词可表示处理问题或向听众发言。"
+  },
+  "impact": {
+    "derivatives": "impactful · high-impact",
+    "usage": "写作中用 have an impact on 指明受影响的对象。"
+  },
+  "require": {
+    "derivatives": "required · requirement",
+    "usage": "阅读中 be required to 常引出必要条件。"
+  },
+  "work": {
+    "derivatives": "worker · workforce · workplace",
+    "usage": "写作中 work 表示工作时通常不可数，一份工作可用 a job。"
+  },
+  "school": {
+    "derivatives": "schooling · preschool",
+    "usage": "阅读中 schooling 通常指学校教育经历。"
+  },
+  "government": {
+    "derivatives": "govern · governmental · governance",
+    "usage": "写作时明确由中央还是地方政府采取行动。"
+  },
+  "system": {
+    "derivatives": "systematic · systematically",
+    "usage": "阅读中注意 systematic 表示有条理，systemic 指系统整体。"
+  },
+  "company": {
+    "derivatives": "companion · accompany",
+    "usage": "阅读中 company 还可表示陪伴，根据公司或人际语境判断。"
+  },
+  "service": {
+    "derivatives": "serve · serviceable",
+    "usage": "图表阅读中 bus service 常指公交线路或运营服务。"
+  },
+  "provide": {
+    "derivatives": "provision · provider",
+    "usage": "写作时可用 provide someone with something 说明提供者与受益者。"
+  },
+  "business": {
+    "derivatives": "businessperson · businesslike",
+    "usage": "阅读中 business 可以指商业活动，也可以指具体企业。"
+  },
+  "national": {
+    "derivatives": "nation · nationally · nationality",
+    "usage": "图表写作中 a national average 指全国平均水平。"
+  },
+  "power": {
+    "derivatives": "powerful · powered · powerless",
+    "usage": "阅读中 power 可能指能源、权力或能力，结合单位判断。"
+  },
+  "study": {
+    "derivatives": "studies · student · studious",
+    "usage": "写作中区分 a study（一次研究）和 study（学习）。"
+  },
+  "student": {
+    "derivatives": "study · student-led",
+    "usage": "图表写作中明确学生群体、教育阶段和统计范围。"
+  },
+  "change": {
+    "derivatives": "changing · unchanged · changeable",
+    "usage": "图表写作中 remain unchanged 描述某段时期内未发生变化。"
+  },
+  "information": {
+    "derivatives": "inform · informative · informed",
+    "usage": "写作中 information 不可数，一条信息可用 a piece of information。"
+  },
+  "policy": {
+    "derivatives": "policymaker · policy-making",
+    "usage": "阅读时区分政策目标、执行办法与实施结果。"
+  },
+  "development": {
+    "derivatives": "develop · developing · developed",
+    "usage": "地图写作中 development 可指新建的住宅或商业区。"
+  },
+  "health": {
+    "derivatives": "healthy · unhealthy · healthily",
+    "usage": "写作中区分 public health 与个人健康。"
+  },
+  "education": {
+    "derivatives": "educate · educational · educator",
+    "usage": "写作中 higher education 一般指大学等高等教育。"
+  },
+  "support": {
+    "derivatives": "supportive · supporter",
+    "usage": "阅读中 support a claim 指提供支持某个观点的依据。"
+  },
+  "opportunity": {
+    "derivatives": "opportune · opportunistic",
+    "usage": "写作用 an opportunity to do 说明具体机会。"
+  },
+  "population": {
+    "derivatives": "populate · populated",
+    "usage": "图表写作中 population 指人口总量，population density 指人口密度。"
+  },
+  "technology": {
+    "derivatives": "technological · technologically",
+    "usage": "阅读中 technologies 可指多项具体技术。"
+  },
+  "energy": {
+    "derivatives": "energetic · energy-efficient",
+    "usage": "图表阅读中分清用能总量和人均消耗。"
+  },
+  "factor": {
+    "derivatives": "factor in · contributing factor",
+    "usage": "写作用 one factor behind 说明多种原因中的一种。"
+  },
+  "economy": {
+    "derivatives": "economic · economical · economist",
+    "usage": "写作中经济增长用 economic growth，节省成本可用 economical。"
+  },
+  "analysis": {
+    "derivatives": "analyse · analytical · analyses（复数）",
+    "usage": "阅读中区分作者的分析与原始数据。"
+  },
+  "knowledge": {
+    "derivatives": "know · knowledgeable",
+    "usage": "写作中 knowledge 通常不可数，熟悉某领域可用 a good knowledge of。"
+  },
+  "environment": {
+    "derivatives": "environmental · environmentally",
+    "usage": "阅读中 environment 可指自然环境或学习、工作环境。"
+  },
+  "resource": {
+    "derivatives": "resourceful · resourcing",
+    "usage": "写作中明确是人力、自然资源还是学习资料。"
+  },
+  "significant": {
+    "derivatives": "significance · significantly",
+    "usage": "阅读中 statistically significant 不必然表示影响很大。"
+  },
+  "indicate": {
+    "derivatives": "indication · indicator",
+    "usage": "图表写作用 indicate 引出数据反映的情况。"
+  },
+  "compare": {
+    "derivatives": "comparison · comparative · comparable",
+    "usage": "图表写作用 compared with 指出比较基准。"
+  },
+  "skill": {
+    "derivatives": "skilled · skilful · unskilled",
+    "usage": "写作中区分掌握技能与获得资格证书。"
+  },
+  "maintain": {
+    "derivatives": "maintenance · maintained",
+    "usage": "阅读中 maintain 也可表示坚持某个观点。"
+  },
+  "protect": {
+    "derivatives": "protection · protective",
+    "usage": "写作用 protect A from B 说明保护对象和威胁。"
+  },
+  "responsibility": {
+    "derivatives": "responsible · responsibly",
+    "usage": "写作中 take responsibility for 后接名词或动名词。"
+  },
+  "demand": {
+    "derivatives": "demanding · in demand",
+    "usage": "图表写作用 demand for 表示对某类产品的需求。"
+  },
+  "strategy": {
+    "derivatives": "strategic · strategically",
+    "usage": "写作中说明所提策略如何解决具体问题。"
+  },
+  "encourage": {
+    "derivatives": "encouragement · encouraging",
+    "usage": "写作用 encourage someone to do 说明鼓励对象和行为。"
+  },
+  "access": {
+    "derivatives": "accessible · accessibility",
+    "usage": "写作中名词 access 后常接 to，动词 access 直接接宾语。"
+  },
+  "effective": {
+    "derivatives": "effect · effectiveness · effectively",
+    "usage": "阅读中 effective 强调达到目标，efficient 强调节约资源。"
+  },
+  "obtain": {
+    "derivatives": "obtainable · unobtainable",
+    "usage": "阅读中 obtain permission 常表示取得许可。"
+  },
+  "solution": {
+    "derivatives": "solve · solvable",
+    "usage": "写作中 a solution to 后接要解决的问题。"
+  },
+  "influence": {
+    "derivatives": "influential · influenced",
+    "usage": "写作中名词搭配 influence on，动词 influence 直接接宾语。"
+  },
+  "potential": {
+    "derivatives": "potentially · unrealised potential",
+    "usage": "阅读中 potential 指可能性，不能直接当作已发生的结果。"
+  },
+  "promote": {
+    "derivatives": "promotion · promotional",
+    "usage": "写作中 promote awareness of 表示提高对某事的认识。"
+  },
+  "balance": {
+    "derivatives": "balanced · imbalance",
+    "usage": "写作用 strike a balance between A and B 讨论两方取舍。"
+  },
+  "contribute": {
+    "derivatives": "contribution · contributor",
+    "usage": "写作中 contribute to 后接名词或动名词。"
+  },
+  "consequence": {
+    "derivatives": "consequently · consequential",
+    "usage": "阅读中 as a consequence of 后接原因。"
+  },
+  "essential": {
+    "derivatives": "essentially · essentials",
+    "usage": "写作中 essential 表示必不可少，需要解释必要性。"
+  },
+  "assess": {
+    "derivatives": "assessment · assessor",
+    "usage": "阅读中注意用什么标准评估、由谁评估。"
+  },
+  "waste": {
+    "derivatives": "wasteful · wasted",
+    "usage": "写作中 waste 作动词可接时间、金钱或资源。"
+  },
+  "estimate": {
+    "derivatives": "estimated · estimation",
+    "usage": "图表写作中 estimated 用来标示估计数值。"
+  },
+  "trend": {
+    "derivatives": "trending · upward trend",
+    "usage": "图表写作中用 trend 概括持续变化的方向。"
+  },
+  "expand": {
+    "derivatives": "expansion · expanding",
+    "usage": "地图写作中用 expand into 表示向某片区域扩展。"
+  },
+  "alternative": {
+    "derivatives": "alternatively · alternate",
+    "usage": "写作介绍替代方案时用 an alternative to。"
+  },
+  "priority": {
+    "derivatives": "prioritise · prioritisation",
+    "usage": "写作中 give priority to 后说明优先处理的事项。"
+  },
+  "proportion": {
+    "derivatives": "proportional · proportionally",
+    "usage": "图表写作中注明这个比例所依据的总体。"
+  },
+  "substantial": {
+    "derivatives": "substantially · substance",
+    "usage": "图表写作中 substantial 修饰变化名词，substantially 修饰动词。"
+  },
+  "decline": {
+    "derivatives": "declining · in decline",
+    "usage": "图表写作中 a decline in 接指标，a decline of 接降幅。"
+  },
+  "abandon": {
+    "derivatives": "abandoned · abandonment",
+    "usage": "阅读中 abandon a plan 表示放弃计划，区别于暂时推迟。"
+  },
+  "preserve": {
+    "derivatives": "preservation · preserved",
+    "usage": "写作中 preserve 常用于保护传统、建筑或自然环境。"
+  },
+  "climate": {
+    "derivatives": "climatic · climatology",
+    "usage": "阅读中 climate 强调长期气候状况，weather 表示具体天气。"
+  },
+  "poverty": {
+    "derivatives": "poor · impoverished",
+    "usage": "图表阅读中核对贫困线和收入统计标准。"
+  },
+  "enhance": {
+    "derivatives": "enhancement · enhanced",
+    "usage": "写作中明确提升的是质量、能力还是表现。"
+  },
+  "pollution": {
+    "derivatives": "pollute · pollutant · polluted",
+    "usage": "阅读中 pollution 指污染，pollutant 指污染物。"
+  },
+  "anxiety": {
+    "derivatives": "anxious · anxiously",
+    "usage": "写作中 anxiety about 后接引起焦虑的事情。"
+  },
+  "efficient": {
+    "derivatives": "efficiency · efficiently",
+    "usage": "写作中说明效率提升节省了哪些资源。"
+  },
+  "evaluate": {
+    "derivatives": "evaluation · evaluative",
+    "usage": "阅读中留意评估采用的依据和局限。"
+  },
+  "adapt": {
+    "derivatives": "adaptation · adaptable",
+    "usage": "写作中 adapt to 表示适应，adapt A for B 表示为某用途改造。"
+  },
+  "inevitable": {
+    "derivatives": "inevitably · inevitability",
+    "usage": "写作中 inevitable 语气强，只适用于确实难以避免的后果。"
+  },
+  "consume": {
+    "derivatives": "consumption · consumer",
+    "usage": "图表写作区分能源消耗和消费群体。"
+  },
+  "reliable": {
+    "derivatives": "reliability · reliably · rely",
+    "usage": "阅读中判断数据可靠性时检查取样与方法。"
+  },
+  "innovation": {
+    "derivatives": "innovate · innovative",
+    "usage": "写作中举出具体创新如何改变原来的做法。"
+  },
+  "diverse": {
+    "derivatives": "diversity · diversify",
+    "usage": "写作中用 a diverse range of 表示种类丰富。"
+  },
+  "shortage": {
+    "derivatives": "short · shortfall",
+    "usage": "阅读中 a shortage of 表示供给不足。"
+  },
+  "facilitate": {
+    "derivatives": "facilitation · facilitator",
+    "usage": "写作中 facilitate 直接接需要促成的活动。"
+  },
+  "habitat": {
+    "derivatives": "inhabit · inhabitant",
+    "usage": "阅读中区分 habitat（栖息地）与 habit（习惯）。"
+  },
+  "allocate": {
+    "derivatives": "allocation · allocated",
+    "usage": "写作中 allocate A to B 表明资源与分配对象。"
+  },
+  "infrastructure": {
+    "derivatives": "infrastructural · digital infrastructure",
+    "usage": "写作中 infrastructure 通常作不可数名词。"
+  },
+  "clarify": {
+    "derivatives": "clarification · clarity",
+    "usage": "阅读中留意后文是否在澄清前一句的含义。"
+  },
+  "innovative": {
+    "derivatives": "innovate · innovation",
+    "usage": "写作中描述创新时可说明相较现有做法的新特点。"
+  },
+  "fragile": {
+    "derivatives": "fragility · fragile ecosystem",
+    "usage": "阅读中 fragile 既能描述易碎物体，也能描述脆弱的生态。"
+  },
+  "preservation": {
+    "derivatives": "preserve · preserved",
+    "usage": "写作时用 the preservation of 连接具体保护对象。"
+  },
+  "adaptation": {
+    "derivatives": "adapt · adaptive · adaptable",
+    "usage": "阅读中 adaptation to 常描述对新环境的适应。"
+  },
+  "literacy": {
+    "derivatives": "literate · illiteracy",
+    "usage": "阅读中 digital literacy 涵盖理解和使用数字信息的能力。"
+  },
+  "sustainable": {
+    "derivatives": "sustain · sustainability · sustainably",
+    "usage": "写作时解释一个方案如何长期维持。"
+  },
+  "scarce": {
+    "derivatives": "scarcity · scarce resources",
+    "usage": "阅读中 scarce 指稀缺，scarcely 常表示几乎不。"
+  },
+  "mitigate": {
+    "derivatives": "mitigation · mitigating",
+    "usage": "写作中 mitigate 表示减轻负面影响，未必完全消除。"
+  },
+  "resilience": {
+    "derivatives": "resilient · resiliently",
+    "usage": "写作中用 resilience to 指明面对的压力或冲击。"
+  },
+  "social": {
+    "zh": "adj. 社会的，社交的",
+    "collocation": "social isolation",
+    "synonym": "related to society",
+    "derivatives": "society · socially · socialise",
+    "usage": "写作中区分 social（社会的）与 sociable（好交际的）。",
+    "example": "A regular bus service could reduce social isolation among older residents.",
+    "translation": "定期公交服务可以改善老年居民与外界缺少联系的状况。"
+  },
+  "issue": {
+    "zh": "n. 议题，问题；v. 发布",
+    "collocation": "address an issue",
+    "synonym": "matter for discussion",
+    "derivatives": "reissue · issuance",
+    "usage": "阅读中留意 issue 作动词时可指正式发布。",
+    "example": "The report raises an issue that earlier surveys overlooked.",
+    "translation": "这份报告提出了早期调查忽略的一个问题。"
+  },
+  "result": {
+    "zh": "n. 结果；v. 导致，源于",
+    "collocation": "result in delays",
+    "synonym": "lead to",
+    "derivatives": "resulting · resultant",
+    "usage": "阅读中 result in 后接结果，result from 后接原因。",
+    "example": "Heavy rain can result in delays on rural roads.",
+    "translation": "大雨会导致乡村道路通行延误。"
+  },
+  "reason": {
+    "zh": "n. 原因，理由；v. 推理",
+    "collocation": "a reason for",
+    "synonym": "explanation",
+    "derivatives": "reasonable · reasoning",
+    "usage": "写作中用 one reason for 加名词指出一项原因。",
+    "example": "Cost was the main reason for the delay.",
+    "translation": "费用是造成延误的主要原因。"
+  },
+  "effect": {
+    "zh": "n. 影响，效果；v. 使发生",
+    "collocation": "a lasting effect on",
+    "synonym": "impact",
+    "derivatives": "effective · effectiveness",
+    "usage": "写作区分名词 effect 与表示影响的动词 affect。",
+    "example": "Noise can have a lasting effect on sleep quality.",
+    "translation": "噪声会对睡眠质量产生持久影响。"
+  },
+  "report": {
+    "zh": "n. 报告；v. 报道，报告",
+    "collocation": "publish a report",
+    "synonym": "written account",
+    "derivatives": "reporter · reporting",
+    "usage": "阅读时分清报告的发现和作者个人的推断。",
+    "example": "The council will publish a report on water use in June.",
+    "translation": "地方议会将在六月公布一份用水报告。"
+  },
+  "process": {
+    "zh": "n. 过程，工序；v. 加工，处理",
+    "collocation": "a complex process",
+    "synonym": "series of steps",
+    "derivatives": "processing · processor",
+    "usage": "流程图写作可用 the process begins with 引出第一步。",
+    "example": "The recycling process begins with sorting the glass by colour.",
+    "translation": "回收过程从按颜色分拣玻璃开始。"
+  },
+  "suggest": {
+    "zh": "v. 表明，建议",
+    "collocation": "suggest that",
+    "synonym": "indicate",
+    "derivatives": "suggestion · suggestive",
+    "usage": "阅读中 suggest 表示初步推断，语气比 prove 弱。",
+    "example": "The figures suggest that fewer people now drive to work.",
+    "translation": "这些数字表明现在开车上班的人减少了。"
+  },
+  "rate": {
+    "zh": "n. 比率，速度，费用；v. 评价",
+    "collocation": "the unemployment rate",
+    "synonym": "percentage",
+    "derivatives": "rating · highly rated",
+    "usage": "图表写作中区分比例和实际人数。",
+    "example": "The unemployment rate fell from six per cent to four per cent.",
+    "translation": "失业率从百分之六降至百分之四。"
+  },
+  "produce": {
+    "zh": "v. 生产，产生；n. 农产品",
+    "collocation": "produce electricity",
+    "synonym": "generate",
+    "derivatives": "product · production · productive",
+    "usage": "阅读中 produce 作名词可指新鲜农产品。",
+    "example": "Rooftop panels produce enough electricity to power the school.",
+    "translation": "屋顶的太阳能板产生的电力足够学校使用。"
+  },
+  "society": {
+    "zh": "n. 社会，社团",
+    "collocation": "an ageing society",
+    "synonym": "community",
+    "derivatives": "social · societal",
+    "usage": "写作中 society 泛指社会时通常不用冠词。",
+    "example": "An ageing society needs more homes with step-free access.",
+    "translation": "老龄化社会需要更多出入口没有台阶的住宅。"
+  },
+  "action": {
+    "zh": "n. 行动，措施",
+    "collocation": "take immediate action",
+    "synonym": "intervention",
+    "derivatives": "act · active · activity",
+    "usage": "写作中 take action to do 引出采取行动的目的。",
+    "example": "The council took immediate action to repair unsafe bridges.",
+    "translation": "地方议会立即采取行动修复存在安全隐患的桥梁。"
+  },
+  "major": {
+    "zh": "adj. 主要的，重大的；n. 主修专业",
+    "collocation": "a major obstacle",
+    "synonym": "important",
+    "derivatives": "majority · majorly",
+    "usage": "写作中用 a major factor 表达重要因素之一，避免绝对化。",
+    "example": "A shortage of trained staff is a major obstacle to expansion.",
+    "translation": "缺少受过培训的员工是扩张的一大障碍。"
+  },
+  "economic": {
+    "zh": "adj. 经济的",
+    "collocation": "economic growth",
+    "synonym": "related to the economy",
+    "derivatives": "economy · economist · economically",
+    "usage": "阅读中区分 economic（经济的）和 economical（节约的）。",
+    "example": "Economic growth alone may not reduce inequality.",
+    "translation": "单靠经济增长可能无法缩小贫富差距。"
+  },
+  "value": {
+    "zh": "n. 价值，数值；v. 重视",
+    "collocation": "place a high value on",
+    "synonym": "importance",
+    "derivatives": "valuable · valuation",
+    "usage": "写作可用 place a high value on 表示重视某事。",
+    "example": "Many parents place a high value on outdoor play.",
+    "translation": "许多家长十分看重户外游戏。"
+  },
+  "develop": {
+    "zh": "v. 发展，培养，开发",
+    "collocation": "develop a skill",
+    "synonym": "build up",
+    "derivatives": "development · developed · developing",
+    "usage": "写作搭配 develop skills，描述能力逐步形成。",
+    "example": "Group projects help students develop communication skills.",
+    "translation": "小组项目有助于学生培养沟通能力。"
+  },
+  "period": {
+    "zh": "n. 时期，期间，周期",
+    "collocation": "over the same period",
+    "synonym": "interval",
+    "derivatives": "periodic · periodically",
+    "usage": "图表写作中用 over the same period 连接同期变化。",
+    "example": "Over the same period, rail fares rose by a third.",
+    "translation": "在同一时期，火车票价上涨了三分之一。"
+  },
+  "available": {
+    "zh": "adj. 可获得的，可用的，有空的",
+    "collocation": "available to residents",
+    "synonym": "accessible",
+    "derivatives": "availability · unavailable",
+    "usage": "阅读中 available to 接使用者，available for 接用途。",
+    "example": "Free advice is available to residents on weekdays.",
+    "translation": "居民可在工作日获得免费咨询。"
+  },
+  "industry": {
+    "zh": "n. 工业，行业",
+    "collocation": "the tourism industry",
+    "synonym": "business sector",
+    "derivatives": "industrial · industrialisation",
+    "usage": "写作中具体行业常用 the 加行业名加 industry。",
+    "example": "The tourism industry relies on seasonal workers.",
+    "translation": "旅游业依赖季节性工人。"
+  },
+  "international": {
+    "zh": "adj. 国际的，跨国的",
+    "collocation": "international cooperation",
+    "synonym": "cross-border",
+    "derivatives": "internationally · internationalisation",
+    "usage": "写作中 international 指跨国联系，未必覆盖全球。",
+    "example": "Protecting migratory birds requires international cooperation.",
+    "translation": "保护候鸟需要国际合作。"
+  },
+  "raise": {
+    "zh": "v. 提高，筹集，提出，抚养",
+    "collocation": "raise awareness of",
+    "synonym": "increase",
+    "derivatives": "raised · fundraising",
+    "usage": "图表写作区分 raise prices 和 prices rise。",
+    "example": "Schools can raise awareness of food waste by weighing leftovers.",
+    "translation": "学校可以通过称量剩饭来提高学生对食物浪费的认识。"
+  },
+  "activity": {
+    "zh": "n. 活动，活跃状态",
+    "collocation": "physical activity",
+    "synonym": "exercise",
+    "derivatives": "active · actively · inactivity",
+    "usage": "阅读中 physical activity 包括日常走路等活动。",
+    "example": "Even a short walk adds to daily physical activity.",
+    "translation": "即使短暂散步也能增加每天的身体活动量。"
+  },
+  "authority": {
+    "zh": "n. 权力，主管机构，权威",
+    "collocation": "the local authority",
+    "synonym": "governing body",
+    "derivatives": "authorise · authorisation",
+    "usage": "阅读中 the authorities 通常指相关政府机构。",
+    "example": "The local authority plans to widen the cycle lane.",
+    "translation": "当地主管部门计划拓宽自行车道。"
+  },
+  "condition": {
+    "zh": "n. 条件，状况",
+    "collocation": "in good condition",
+    "synonym": "state",
+    "derivatives": "conditional · unconditional",
+    "usage": "阅读中 on condition that 引出必须满足的条件。",
+    "example": "The original roof is still in good condition.",
+    "translation": "原来的屋顶仍然完好。"
+  },
+  "product": {
+    "zh": "n. 产品，产物",
+    "collocation": "launch a product",
+    "synonym": "item for sale",
+    "derivatives": "produce · production · producer",
+    "usage": "写作中 product 指产品，production 指生产过程或产量。",
+    "example": "Every product carries a label showing where it was made.",
+    "translation": "每件产品都有标明产地的标签。"
+  },
+  "relationship": {
+    "zh": "n. 关系，联系",
+    "collocation": "the relationship between",
+    "synonym": "connection",
+    "derivatives": "relate · relation · related",
+    "usage": "阅读中两个变量存在关联并不直接证明因果。",
+    "example": "The study examined the relationship between sleep and memory.",
+    "translation": "该研究考察了睡眠与记忆之间的关系。"
+  },
+  "difference": {
+    "zh": "n. 差异，不同",
+    "collocation": "a marked difference",
+    "synonym": "contrast",
+    "derivatives": "differ · different · differently",
+    "usage": "图表写作中用 between A and B 明确比较对象。",
+    "example": "There was a marked difference between the two age groups.",
+    "translation": "这两个年龄组之间存在明显差异。"
+  },
+  "project": {
+    "zh": "n. 项目，工程；v. 预测",
+    "collocation": "a pilot project",
+    "synonym": "trial scheme",
+    "derivatives": "projection · projected",
+    "usage": "图表阅读中 is projected to 指预测值。",
+    "example": "The pilot project will test a cheaper way to store energy.",
+    "translation": "该试点项目将测试一种成本更低的储能方法。"
+  },
+  "involve": {
+    "zh": "v. 涉及，包含，使参与",
+    "collocation": "involve doing something",
+    "synonym": "entail",
+    "derivatives": "involvement · involved",
+    "usage": "写作中表达包含某个步骤，用 involve 加动词的 ing 形式。",
+    "example": "Repairs may involve closing the tunnel overnight.",
+    "translation": "维修可能需要在夜间关闭隧道。"
+  },
+  "cause": {
+    "zh": "n. 原因，事业；v. 引起",
+    "collocation": "cause damage to",
+    "synonym": "bring about",
+    "derivatives": "causal · causation",
+    "usage": "写作中 cause 后直接接结果名词，区分 cause of 和 reason for。",
+    "example": "Salt can cause damage to old brick walls.",
+    "translation": "盐分会损坏老砖墙。"
+  },
+  "data": {
+    "zh": "n. 数据，资料",
+    "collocation": "collect data on",
+    "synonym": "information",
+    "derivatives": "datum · database",
+    "usage": "阅读中先核对数据来源、单位和采集时间。",
+    "example": "Researchers collect data on how residents use public parks.",
+    "translation": "研究人员收集居民使用公共公园的相关数据。"
+  },
+  "material": {
+    "zh": "n. 材料，资料；adj. 物质的",
+    "collocation": "building material",
+    "synonym": "substance",
+    "derivatives": "materialise · materialism",
+    "usage": "阅读中材料题留意原料和加工后成品的区别。",
+    "example": "Bamboo is a common building material in the region.",
+    "translation": "竹子是该地区常见的建筑材料。"
+  },
+  "source": {
+    "zh": "n. 来源，源头；v. 采购",
+    "collocation": "a source of income",
+    "synonym": "origin",
+    "derivatives": "sourcing · locally sourced",
+    "usage": "写作中用 a source of 连接来源与所得。",
+    "example": "Fishing remains an important source of income for the village.",
+    "translation": "捕鱼仍是该村的一项重要收入来源。"
+  },
+  "trade": {
+    "zh": "n. 贸易，行业；v. 交易",
+    "collocation": "international trade",
+    "synonym": "commerce",
+    "derivatives": "trader · trading",
+    "usage": "阅读中 trade 可表示具体行业或手艺。",
+    "example": "The new port made international trade easier for local firms.",
+    "translation": "新港口为当地企业开展国际贸易提供了便利。"
+  },
+  "similar": {
+    "zh": "adj. 相似的",
+    "collocation": "similar to",
+    "synonym": "alike",
+    "derivatives": "similarity · similarly",
+    "usage": "写作时用 similar to 表示相似，避免误用 similar with。",
+    "example": "The pattern was similar to that seen in the capital.",
+    "translation": "这一模式与首都出现的情况相似。"
+  },
+  "movement": {
+    "zh": "n. 移动，运动，活动",
+    "collocation": "the movement of goods",
+    "synonym": "transport",
+    "derivatives": "move · movable",
+    "usage": "阅读中 movement 可表示实物移动或社会运动。",
+    "example": "Railways allowed the rapid movement of goods between cities.",
+    "translation": "铁路使货物得以在城市之间快速运输。"
+  },
+  "management": {
+    "zh": "n. 管理，经营，管理层",
+    "collocation": "waste management",
+    "synonym": "handling",
+    "derivatives": "manage · manager · manageable",
+    "usage": "写作中先明确管理对象，如 waste management。",
+    "example": "Poor waste management can pollute nearby rivers.",
+    "translation": "废物管理不善会污染附近的河流。"
+  },
+  "quality": {
+    "zh": "n. 质量，品质，特性",
+    "collocation": "air quality",
+    "synonym": "standard",
+    "derivatives": "qualitative · high-quality",
+    "usage": "图表写作中关注评价质量的具体指标。",
+    "example": "Air quality improved after diesel buses were replaced.",
+    "translation": "柴油公交车被替换后，空气质量有所改善。"
+  },
+  "represent": {
+    "zh": "v. 代表，表示，占",
+    "collocation": "represent a share of",
+    "synonym": "account for",
+    "derivatives": "representation · representative",
+    "usage": "图表写作中 represent 后可直接接百分比。",
+    "example": "Online sales represent a quarter of total revenue.",
+    "translation": "线上销售额占总收入的四分之一。"
+  },
+  "amount": {
+    "zh": "n. 数量，总额；v. 总计",
+    "collocation": "a large amount of",
+    "synonym": "quantity",
+    "derivatives": "amount to · amounting to",
+    "usage": "写作时 amount of 搭配不可数名词，number of 搭配可数名词复数。",
+    "example": "The factory uses a large amount of water each day.",
+    "translation": "这家工厂每天消耗大量的水。"
+  },
+  "performance": {
+    "zh": "n. 表现，成绩，性能，演出",
+    "collocation": "academic performance",
+    "synonym": "achievement",
+    "derivatives": "perform · performer",
+    "usage": "阅读中结合指标判断指学习表现还是设备性能。",
+    "example": "The survey compared academic performance across six schools.",
+    "translation": "该调查比较了六所学校的学业表现。"
+  },
+  "claim": {
+    "zh": "n. 说法，主张；v. 声称",
+    "collocation": "support a claim",
+    "synonym": "assertion",
+    "derivatives": "claimant · unclaimed",
+    "usage": "阅读时分辨作者提出的主张和支持主张的证据。",
+    "example": "There is little evidence to support this claim.",
+    "translation": "几乎没有证据支持这种说法。"
+  },
+  "range": {
+    "zh": "n. 范围，系列；v. 在一定范围内变化",
+    "collocation": "range from A to B",
+    "synonym": "vary",
+    "derivatives": "wide-ranging · mid-range",
+    "usage": "图表写作中 range from 后依次给出最低值和最高值。",
+    "example": "Ticket prices range from five to twelve pounds.",
+    "translation": "票价从五英镑到十二英镑不等。"
+  },
+  "occur": {
+    "zh": "v. 发生，出现",
+    "collocation": "occur naturally",
+    "synonym": "happen",
+    "derivatives": "occurrence · reoccur",
+    "usage": "写作中 occur 是不及物动词，表示发生时用主动形式。",
+    "example": "Most accidents occur near busy junctions.",
+    "translation": "大多数事故发生在繁忙的交叉路口附近。"
+  },
+  "apply": {
+    "zh": "v. 申请，应用，适用",
+    "collocation": "apply for funding",
+    "synonym": "request formally",
+    "derivatives": "application · applicant · applicable",
+    "usage": "阅读中 apply for 接所申请的事物，apply to 可表示适用于。",
+    "example": "Small charities can apply for funding in March.",
+    "translation": "小型慈善机构可以在三月申请资助。"
+  },
+  "financial": {
+    "zh": "adj. 财务的，金融的",
+    "collocation": "financial support",
+    "synonym": "monetary",
+    "derivatives": "finance · financially",
+    "usage": "写作中 financial 侧重资金，economic 侧重经济整体。",
+    "example": "Students can receive financial support for travel costs.",
+    "translation": "学生可以获得交通费补助。"
+  },
+  "natural": {
+    "zh": "adj. 自然的，天然的，天生的",
+    "collocation": "natural resources",
+    "synonym": "occurring in nature",
+    "derivatives": "nature · naturally · unnatural",
+    "usage": "阅读中区分 natural resources 和人造材料。",
+    "example": "Forests and rivers are valuable natural resources.",
+    "translation": "森林和河流是宝贵的自然资源。"
+  },
+  "risk": {
+    "zh": "n. 风险；v. 冒险",
+    "collocation": "reduce the risk of",
+    "synonym": "danger",
+    "derivatives": "risky · risk-taking",
+    "usage": "写作中用 at risk of 加名词或动名词表示面临风险。",
+    "example": "Better drainage can reduce the risk of flooding.",
+    "translation": "更好的排水设施可以降低洪水风险。"
+  },
+  "establish": {
+    "zh": "v. 建立，确立，查明",
+    "collocation": "establish a link",
+    "synonym": "demonstrate",
+    "derivatives": "establishment · established",
+    "usage": "阅读中 establish 可指通过证据确定某种联系。",
+    "example": "The study failed to establish a link between diet and sleep.",
+    "translation": "该研究未能证实饮食与睡眠之间存在联系。"
+  },
+  "argue": {
+    "zh": "v. 主张，论证，争论",
+    "collocation": "argue that",
+    "synonym": "contend",
+    "derivatives": "argument · arguably",
+    "usage": "阅读中 argue that 引出作者立场，未必表示争吵。",
+    "example": "Some residents argue that the park should remain free.",
+    "translation": "一些居民主张公园应继续免费开放。"
+  },
+  "pressure": {
+    "zh": "n. 压力，压强；v. 施压",
+    "collocation": "put pressure on",
+    "synonym": "strain",
+    "derivatives": "press · pressurise",
+    "usage": "写作中用 put pressure on 指出承压对象。",
+    "example": "Rapid population growth puts pressure on local schools.",
+    "translation": "人口快速增长给当地学校带来压力。"
+  },
+  "standard": {
+    "zh": "n. 标准，水平；adj. 标准的",
+    "collocation": "meet a standard",
+    "synonym": "requirement",
+    "derivatives": "standardise · standardisation",
+    "usage": "写作中区分 living standards 与 safety standards。",
+    "example": "Each building must meet the new safety standard.",
+    "translation": "每座建筑都必须符合新的安全标准。"
+  },
+  "structure": {
+    "zh": "n. 结构，构造；v. 安排",
+    "collocation": "age structure",
+    "synonym": "composition",
+    "derivatives": "structural · restructure",
+    "usage": "图表写作可用 age structure 描述年龄构成。",
+    "example": "Migration changed the age structure of the village.",
+    "translation": "迁移改变了村庄的人口年龄结构。"
+  },
+  "theory": {
+    "zh": "n. 理论，学说，假说",
+    "collocation": "test a theory",
+    "synonym": "proposed explanation",
+    "derivatives": "theoretical · theoretically",
+    "usage": "阅读中辨别谁提出理论，以及后文是支持还是质疑。",
+    "example": "Researchers used satellite images to test the theory.",
+    "translation": "研究人员利用卫星图像检验该理论。"
+  },
+  "method": {
+    "zh": "n. 方法，办法",
+    "collocation": "a method of doing something",
+    "synonym": "approach",
+    "derivatives": "methodical · methodology",
+    "usage": "写作中可用 a method of 加动名词介绍方法。",
+    "example": "The team tested a new method of filtering water.",
+    "translation": "团队测试了一种新的滤水方法。"
+  },
+  "individual": {
+    "zh": "n. 个人，个体；adj. 个别的，个人的",
+    "collocation": "individual needs",
+    "synonym": "personal",
+    "derivatives": "individually · individuality",
+    "usage": "写作中用 individual needs 指出群体内部差异。",
+    "example": "Small classes allow teachers to respond to individual needs.",
+    "translation": "小班教学让教师能够照顾学生的个别需求。"
+  },
+  "region": {
+    "zh": "n. 地区，区域",
+    "collocation": "a coastal region",
+    "synonym": "area",
+    "derivatives": "regional · regionally",
+    "usage": "图表写作时确保区域间比较采用同一统计口径。",
+    "example": "Fishing supports many families in this coastal region.",
+    "translation": "捕鱼养活了这个沿海地区的许多家庭。"
+  },
+  "treatment": {
+    "zh": "n. 治疗，处理，待遇",
+    "collocation": "water treatment",
+    "synonym": "purification",
+    "derivatives": "treat · untreated",
+    "usage": "阅读中 water treatment 多指净化处理。",
+    "example": "The water treatment plant uses sand to filter out particles.",
+    "translation": "这家水处理厂用沙子滤除颗粒。"
+  },
+  "identify": {
+    "zh": "v. 识别，确定",
+    "collocation": "identify a problem",
+    "synonym": "pinpoint",
+    "derivatives": "identification · identifiable",
+    "usage": "写作中先 identify the cause，再讨论解决办法。",
+    "example": "The survey helped staff identify a problem with the timetable.",
+    "translation": "调查帮助工作人员发现了时刻表中的一个问题。"
+  },
+  "production": {
+    "zh": "n. 生产，产量，制作",
+    "collocation": "food production",
+    "synonym": "output",
+    "derivatives": "produce · producer · productivity",
+    "usage": "阅读中 production 指生产或产量，productivity 指效率。",
+    "example": "Food production fell sharply during the drought.",
+    "translation": "干旱期间粮食产量急剧下降。"
+  },
+  "culture": {
+    "zh": "n. 文化，习俗",
+    "collocation": "local culture",
+    "synonym": "way of life",
+    "derivatives": "cultural · culturally · multicultural",
+    "usage": "写作时用具体习俗说明文化差异，避免笼统概括。",
+    "example": "Local festivals give visitors a glimpse of island culture.",
+    "translation": "当地节庆让游客得以一窥岛屿文化。"
+  },
+  "growth": {
+    "zh": "n. 增长，生长，发展",
+    "collocation": "population growth",
+    "synonym": "increase",
+    "derivatives": "grow · growing",
+    "usage": "图表写作中区分 growth 放缓和总量下降。",
+    "example": "Population growth slowed in the second half of the decade.",
+    "translation": "这十年的后五年人口增速有所放缓。"
+  },
+  "campaign": {
+    "zh": "n. 活动，运动；v. 发起运动",
+    "collocation": "a public awareness campaign",
+    "synonym": "organised effort",
+    "derivatives": "campaigner · campaigning",
+    "usage": "阅读中留意活动目标与实际效果的差别。",
+    "example": "The city launched a campaign to encourage cycling.",
+    "translation": "该市发起了鼓励骑行的活动。"
+  },
+  "determine": {
+    "zh": "v. 确定，决定，查明",
+    "collocation": "determine whether",
+    "synonym": "establish",
+    "derivatives": "determination · determined",
+    "usage": "阅读中 determine whether 常引出研究要查明的问题。",
+    "example": "Further tests will determine whether the water is safe.",
+    "translation": "进一步的检测将确定水质是否安全。"
+  },
+  "purpose": {
+    "zh": "n. 目的，用途",
+    "collocation": "the main purpose of",
+    "synonym": "aim",
+    "derivatives": "purposeful · purposely",
+    "usage": "阅读中找出研究目的，再与结果对应。",
+    "example": "The main purpose of the survey was to measure demand.",
+    "translation": "这项调查的主要目的是衡量需求。"
+  },
+  "achieve": {
+    "zh": "v. 实现，达到，取得",
+    "collocation": "achieve a goal",
+    "synonym": "attain",
+    "derivatives": "achievement · achievable",
+    "usage": "写作用 achieve a goal 或 meet a target 表达达成目标。",
+    "example": "The school needed extra staff to achieve its goal.",
+    "translation": "学校需要增加人手来实现目标。"
+  },
+  "pattern": {
+    "zh": "n. 模式，规律，图案；v. 仿照",
+    "collocation": "a seasonal pattern",
+    "synonym": "recurring trend",
+    "derivatives": "patterned · patterning",
+    "usage": "图表写作中说明重复规律出现在哪些时间段。",
+    "example": "Electricity use followed a clear seasonal pattern.",
+    "translation": "用电量呈现出明显的季节性规律。"
+  },
+  "affect": {
+    "zh": "v. 影响，使感动",
+    "collocation": "affect performance",
+    "synonym": "influence",
+    "derivatives": "affected · unaffected",
+    "usage": "写作中 affect 作动词，直接接受到影响的对象。",
+    "example": "Poor lighting can affect performance on reading tasks.",
+    "translation": "照明不足会影响阅读任务的表现。"
+  },
+  "ability": {
+    "zh": "n. 能力，才能",
+    "collocation": "the ability to",
+    "synonym": "capacity",
+    "derivatives": "able · unable · inability",
+    "usage": "写作中 ability 后接不定式说明具体能力。",
+    "example": "This exercise tests the ability to interpret maps.",
+    "translation": "这道练习题考查解读地图的能力。"
+  },
+  "avoid": {
+    "zh": "v. 避免，避开",
+    "collocation": "avoid doing something",
+    "synonym": "steer clear of",
+    "derivatives": "avoidable · avoidance",
+    "usage": "写作中 avoid 后接动名词。",
+    "example": "Commuters can avoid driving by taking the early train.",
+    "translation": "通勤者可以乘早班火车，免去开车的麻烦。"
+  },
+  "measure": {
+    "zh": "v. 测量，衡量；n. 措施",
+    "collocation": "measure progress",
+    "synonym": "gauge",
+    "derivatives": "measurement · measurable",
+    "usage": "图表阅读中看清衡量单位和基准。",
+    "example": "Teachers use short quizzes to measure progress.",
+    "translation": "教师用小测验衡量学习进展。"
+  },
+  "income": {
+    "zh": "n. 收入，收益",
+    "collocation": "household income",
+    "synonym": "earnings",
+    "derivatives": "low-income · high-income",
+    "usage": "图表写作中区分家庭收入和人均收入。",
+    "example": "Rent accounted for a third of household income.",
+    "translation": "房租占家庭收入的三分之一。"
+  },
+  "investment": {
+    "zh": "n. 投资，投入",
+    "collocation": "investment in education",
+    "synonym": "funding",
+    "derivatives": "invest · investor",
+    "usage": "写作用 investment in 指出资金投向。",
+    "example": "Investment in education rose steadily over the decade.",
+    "translation": "这十年间教育投入稳步上升。"
+  },
+  "specific": {
+    "zh": "adj. 具体的，特定的",
+    "collocation": "a specific example",
+    "synonym": "particular",
+    "derivatives": "specify · specifically · specification",
+    "usage": "议论文写作中用具体例子说明论点。",
+    "example": "The author gives a specific example of habitat loss.",
+    "translation": "作者给出了一个栖息地丧失的具体例子。"
+  },
+  "institution": {
+    "zh": "n. 机构，制度，惯例",
+    "collocation": "a public institution",
+    "synonym": "organisation",
+    "derivatives": "institutional · institutionalise",
+    "usage": "阅读中结合上下文判断指机构还是制度。",
+    "example": "The museum became a public institution in 1920.",
+    "translation": "该博物馆于1920年成为公共机构。"
+  },
+  "feature": {
+    "zh": "n. 特征，特色；v. 以……为特色",
+    "collocation": "a key feature",
+    "synonym": "characteristic",
+    "derivatives": "featured · featureless",
+    "usage": "图表写作中先概述关键特征，再补数字。",
+    "example": "A key feature of the new library is its open courtyard.",
+    "translation": "新图书馆的一大特色是开放式庭院。"
+  },
+  "reveal": {
+    "zh": "v. 揭示，显示，透露",
+    "collocation": "reveal a pattern",
+    "synonym": "show",
+    "derivatives": "revealing · revelation",
+    "usage": "阅读中寻找研究揭示的结果与原有预期是否相符。",
+    "example": "Satellite images reveal a pattern of coastal erosion.",
+    "translation": "卫星图像揭示了海岸侵蚀的规律。"
+  },
+  "assume": {
+    "zh": "v. 假定，认为，承担",
+    "collocation": "assume that",
+    "synonym": "suppose",
+    "derivatives": "assumption · assumed",
+    "usage": "阅读中区分研究假设和已证实的结论。",
+    "example": "The estimates assume that fuel prices remain stable.",
+    "translation": "这些估算以燃料价格保持稳定为假设。"
+  },
+  "network": {
+    "zh": "n. 网络，系统；v. 建立联系",
+    "collocation": "a rail network",
+    "synonym": "connected system",
+    "derivatives": "networking · networked",
+    "usage": "地图写作中用 network 表达相互连接的线路。",
+    "example": "The rail network links the capital to six smaller cities.",
+    "translation": "这一铁路网连接首都与六座较小的城市。"
+  },
+  "environmental": {
+    "zh": "adj. 环境的，生态的",
+    "collocation": "environmental damage",
+    "synonym": "ecological",
+    "derivatives": "environment · environmentally",
+    "usage": "写作中用 environmental 描述影响或问题，用 environmentally 修饰 friendly。",
+    "example": "The proposal aims to limit environmental damage from mining.",
+    "translation": "该提议旨在减少采矿对环境的破坏。"
+  },
+  "prevent": {
+    "zh": "v. 阻止，预防，防止",
+    "collocation": "prevent someone from doing something",
+    "synonym": "stop",
+    "derivatives": "prevention · preventive",
+    "usage": "写作用 prevent A from doing B 点明被阻止的行为。",
+    "example": "Fences prevent cattle from entering the wetland.",
+    "translation": "围栏可以防止牛进入湿地。"
+  },
+  "majority": {
+    "zh": "n. 大多数，过半数",
+    "collocation": "the majority of",
+    "synonym": "more than half",
+    "derivatives": "major · majoritarian",
+    "usage": "图表写作中只有占比超过一半才用 majority。",
+    "example": "The majority of respondents preferred online booking.",
+    "translation": "大多数受访者更喜欢网上预订。"
+  },
+  "replace": {
+    "zh": "v. 取代，更换",
+    "collocation": "replace A with B",
+    "synonym": "substitute for",
+    "derivatives": "replacement · replaceable",
+    "usage": "地图写作中 A was replaced by B 表示 B 取代 A。",
+    "example": "The operator plans to replace diesel buses with electric ones.",
+    "translation": "运营方计划用电动公交车替换柴油公交车。"
+  },
+  "budget": {
+    "zh": "n. 预算；v. 做预算",
+    "collocation": "a limited budget",
+    "synonym": "spending plan",
+    "derivatives": "budgeting · budgetary",
+    "usage": "写作中用 within budget 表示没有超支。",
+    "example": "A limited budget forced the team to shorten the study.",
+    "translation": "预算有限，团队只得缩短研究时间。"
+  },
+  "function": {
+    "zh": "n. 功能，作用；v. 运转",
+    "collocation": "the main function of",
+    "synonym": "purpose",
+    "derivatives": "functional · functionality",
+    "usage": "阅读中 function as 表示起到某种作用。",
+    "example": "The main function of the roots is to absorb water.",
+    "translation": "根的主要功能是吸收水分。"
+  },
+  "agriculture": {
+    "zh": "n. 农业",
+    "collocation": "sustainable agriculture",
+    "synonym": "farming",
+    "derivatives": "agricultural · agriculturally",
+    "usage": "写作中用 agriculture 泛指农业，用 agricultural 修饰产出。",
+    "example": "Agriculture accounts for most of the region's water use.",
+    "translation": "农业占该地区用水量的大部分。"
+  },
+  "transport": {
+    "zh": "n. 交通，运输；v. 运送",
+    "collocation": "public transport",
+    "synonym": "public transit",
+    "derivatives": "transportation · transporter",
+    "usage": "写作中 public transport 通常作不可数名词。",
+    "example": "Reliable public transport can reduce the need for a car.",
+    "translation": "可靠的公共交通可以减少人们对汽车的需求。"
+  },
+  "distribute": {
+    "zh": "v. 分发，分配，分布",
+    "collocation": "distribute supplies",
+    "synonym": "hand out",
+    "derivatives": "distribution · distributor",
+    "usage": "地图阅读中 unevenly distributed 指空间分布不均。",
+    "example": "Volunteers distribute supplies to families after storms.",
+    "translation": "风暴过后，志愿者向各户家庭分发物资。"
+  },
+  "generate": {
+    "zh": "v. 产生，创造，发电",
+    "collocation": "generate electricity",
+    "synonym": "produce",
+    "derivatives": "generation · generator",
+    "usage": "流程图写作可用 be used to generate electricity 说明用途。",
+    "example": "The turbines generate electricity even in light winds.",
+    "translation": "即使风力较小，这些涡轮机也能发电。"
+  },
+  "emission": {
+    "zh": "n. 排放，排放物",
+    "collocation": "emission standards",
+    "synonym": "release into the air",
+    "derivatives": "emit · emitter",
+    "usage": "图表写作中总排放量常写作 total emissions。",
+    "example": "New emission standards apply to all buses in the city.",
+    "translation": "新的排放标准适用于全市所有公交车。"
+  },
+  "global": {
+    "zh": "adj. 全球的，整体的",
+    "collocation": "global demand",
+    "synonym": "worldwide",
+    "derivatives": "globally · globalisation",
+    "usage": "图表写作中确认数据覆盖全球再使用 global。",
+    "example": "Global demand for copper rose as production costs fell.",
+    "translation": "随着生产成本下降，全球铜需求上升。"
+  },
+  "migration": {
+    "zh": "n. 迁移，移民，迁徙",
+    "collocation": "seasonal migration",
+    "synonym": "movement between places",
+    "derivatives": "migrate · migrant · migratory",
+    "usage": "阅读中结合主语判断是人口迁移还是动物迁徙。",
+    "example": "Researchers tracked the seasonal migration of whales.",
+    "translation": "研究人员追踪了鲸的季节性迁徙。"
+  },
+  "urban": {
+    "zh": "adj. 城市的，城镇的",
+    "collocation": "urban areas",
+    "synonym": "related to cities",
+    "derivatives": "urbanisation · urbanise",
+    "usage": "地图写作可对照 urban areas 与 rural areas。",
+    "example": "Trees provide shade in densely populated urban areas.",
+    "translation": "树木为人口密集的城区提供荫凉。"
+  },
+  "construction": {
+    "zh": "n. 施工，建造，建筑",
+    "collocation": "under construction",
+    "synonym": "building work",
+    "derivatives": "construct · reconstruction",
+    "usage": "地图写作中 under construction 表示仍在建设。",
+    "example": "A new bridge is under construction near the station.",
+    "translation": "车站附近正在建一座新桥。"
+  },
+  "employment": {
+    "zh": "n. 工作，就业，雇用",
+    "collocation": "full-time employment",
+    "synonym": "paid work",
+    "derivatives": "employ · employee · employer",
+    "usage": "图表写作中对照 employment rate 和 unemployment rate。",
+    "example": "Only half the graduates found full-time employment within six months.",
+    "translation": "只有一半毕业生在六个月内找到了全职工作。"
+  },
+  "educational": {
+    "zh": "adj. 教育的，有教育意义的",
+    "collocation": "educational opportunities",
+    "synonym": "related to learning",
+    "derivatives": "educate · education · educator",
+    "usage": "写作中 educational opportunities 指接受教育的机会。",
+    "example": "Evening classes offer educational opportunities to working adults.",
+    "translation": "夜校为在职成年人提供学习机会。"
+  },
+  "academic": {
+    "zh": "adj. 学术的，学业的；n. 学者",
+    "collocation": "academic research",
+    "synonym": "scholarly",
+    "derivatives": "academically · academia",
+    "usage": "阅读中 an academic 指从事学术工作的人。",
+    "example": "The archive provides valuable material for academic research.",
+    "translation": "该档案馆为学术研究提供宝贵的资料。"
+  },
+  "predict": {
+    "zh": "v. 预测，预料",
+    "collocation": "predict demand",
+    "synonym": "forecast",
+    "derivatives": "prediction · predictable",
+    "usage": "图表写作中 is predicted to 标示未来预测。",
+    "example": "Retailers use past sales to predict demand.",
+    "translation": "零售商利用以往的销售数据预测需求。"
+  },
+  "concentration": {
+    "zh": "n. 专注，集中，浓度",
+    "collocation": "a high concentration of",
+    "synonym": "density",
+    "derivatives": "concentrate · concentrated",
+    "usage": "阅读中根据单位判断 concentration 是否表示浓度。",
+    "example": "The sample contained a high concentration of salt.",
+    "translation": "该样本含有高浓度的盐。"
+  },
+  "lack": {
+    "zh": "n. 缺乏，不足；v. 缺少",
+    "collocation": "a lack of",
+    "synonym": "shortage",
+    "derivatives": "lacking · lack of",
+    "usage": "写作时名词用 a lack of，动词 lack 直接接宾语。",
+    "example": "A lack of training can lead to costly mistakes.",
+    "translation": "缺乏培训可能导致代价高昂的错误。"
+  },
+  "practical": {
+    "zh": "adj. 实用的，实际的，可行的",
+    "collocation": "a practical solution",
+    "synonym": "workable",
+    "derivatives": "practically · practicality",
+    "usage": "议论文写作提出可行方案时说明谁来实施。",
+    "example": "Sharing equipment is a practical solution for small schools.",
+    "translation": "对小型学校而言，共享设备是一个可行办法。"
+  },
+  "regular": {
+    "zh": "adj. 定期的，经常的，规则的",
+    "collocation": "regular maintenance",
+    "synonym": "routine",
+    "derivatives": "regularly · regularity · irregular",
+    "usage": "阅读中 regular 强调规律或定期，不一定频繁。",
+    "example": "Regular maintenance keeps the pumps running smoothly.",
+    "translation": "定期维护使水泵顺畅运转。"
+  },
+  "aware": {
+    "zh": "adj. 意识到的，知道的",
+    "collocation": "be aware of",
+    "synonym": "conscious of",
+    "derivatives": "awareness · unaware",
+    "usage": "写作中 be aware of 后接名词，be aware that 后接从句。",
+    "example": "Few visitors were aware of the new parking rules.",
+    "translation": "很少有游客知道新的停车规定。"
+  },
+  "rural": {
+    "zh": "adj. 乡村的，农村的",
+    "collocation": "rural communities",
+    "synonym": "related to the countryside",
+    "derivatives": "rurally · rurality",
+    "usage": "图表写作中比较城乡时，明确比较的是人数还是比例。",
+    "example": "Many rural communities depend on a single bus route.",
+    "translation": "许多农村社区依赖唯一的一条公交线路。"
+  },
+  "competition": {
+    "zh": "n. 竞争，比赛",
+    "collocation": "face competition from",
+    "synonym": "rivalry",
+    "derivatives": "compete · competitor · competitive",
+    "usage": "写作中用 competition for 表示争夺对象，用 from 指明竞争者。",
+    "example": "Local shops face competition from online retailers.",
+    "translation": "本地商店面临来自在线零售商的竞争。"
+  },
+  "public": {
+    "zh": "adj. 公共的，公开的；n. 公众",
+    "collocation": "public access to",
+    "synonym": "open to everyone",
+    "derivatives": "publicly · publicity",
+    "usage": "阅读中 public access 表示向公众开放，不一定免费。",
+    "example": "The plan would improve public access to the riverbank.",
+    "translation": "这项计划将让公众更方便地到达河岸。"
+  }
+}

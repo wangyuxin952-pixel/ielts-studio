@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useMemo, useEffect, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   BookOpen,
@@ -18,7 +18,8 @@ import {
 import PaperOral from './PaperOral'
 import PaperReading from './PaperReading'
 import { detectPdf, importPdf, removePdf, hasPdf, importPack, fetchOfficial } from './pdfFiles'
-import { c8Warning } from './cambridge8'
+import { SoundCheck } from './PaperAudio'
+import { attemptPaper, idsFor, statusOf } from './review'
 import { uid } from './model'
 import {
   attemptsOf,
@@ -61,7 +62,7 @@ const tips = {
   writing: '4 道退役真题和 5 道官方样题。写作样题交卷后可查看考生答卷和考官点评。',
 }
 
-function useFiles(owner: string) {
+export function useFiles(owner: string) {
   const [files, setFiles] = useState<string[]>([])
   useEffect(() => {
     let revision = 0
@@ -81,7 +82,7 @@ function useFiles(owner: string) {
   return files
 }
 
-function Materials({
+export function Materials({
   owner,
   items,
   files,
@@ -140,7 +141,7 @@ function Materials({
         if (!doc) throw Error('无法自动匹配，请在对应资料旁单独导入。')
         if (
           files.includes(doc) &&
-          !confirm('替换「' + docs[doc].title + '」？更换版本将移除旧文件上的标记。')
+          !confirm('替换「' + docs[doc].title + '」？更换版本将移除旧文件上的标记和精读笔记。')
         )
           continue
         await importPdf(owner, doc, file)
@@ -279,7 +280,8 @@ function meta(paper: Paper) {
 
 function result(a: PaperAttempt) {
   if (!a.done) return '进行中'
-  if (a.score != null) return a.score + ' / ' + a.total
+  if (a.score != null) return statusOf(a) + ' · ' + a.score + ' / ' + a.total
+  if (statusOf(a) !== '已完成') return statusOf(a)
   if (a.values.draft)
     return (a.values.draft.match(/[a-z]+(?:['’–-][a-z]+)*|\d+(?:[.,]\d+)*/gi) || []).length + ' 词'
   if (a.values.clipTimes?.length) return a.values.clipTimes.length + ' 段录音'
@@ -326,15 +328,20 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
   const findPaper = (id: string) => catalog.find((item) => item.id === id)
   const records = attemptsOf(p.data).filter((a) => findPaper(a.paperId))
   const attempt = records.find((a) => item === 'try-' + a.id)
-  const chosen = attempt ? findPaper(attempt.paperId) : catalog.find((paper) => item === 'start-' + paper.id)
-  const current = (paper: Paper) => records.find((a) => a.paperId === paper.id && !a.done)
+  const raw = attempt ? findPaper(attempt.paperId) : catalog.find((paper) => item === 'start-' + paper.id)
+  const [sound, setSound] = useState('')
+  useEffect(() => setSound(''), [item])
+  const chosen = useMemo(() => (attempt && raw ? attemptPaper(raw, attempt) : raw), [raw, attempt?.id])
+  const current = (paper: Paper) =>
+    records.find((a) => !a.retry && !a.examId && a.paperId === paper.id && !a.done)
   const favorite = (paper: Paper) => !!p.data[favKey(paper.id)]
   const action = (paper: Paper) => {
     const pending = current(paper)
     if (pending) open(pending)
     else setup(paper)
   }
-  const history = (paper: Paper) => records.filter((a) => a.paperId === paper.id && !!a.done)
+  const history = (paper: Paper) =>
+    records.filter((a) => !a.retry && !a.examId && a.paperId === paper.id && !!a.done)
   const book = isBook(item) ? item : ''
   const classified = !!indexedBook(book) && kind === 'reading'
   const modes = [
@@ -360,7 +367,8 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
   const collection = visible.filter((paper) => {
     if (!classified && filter && paper.group !== filter) return false
     if (!book && source && paper.source !== source) return false
-    if (status === '未开始' && records.some((a) => a.paperId === paper.id)) return false
+    if (status === '未开始' && records.some((a) => !a.retry && !a.examId && a.paperId === paper.id))
+      return false
     if (status === '进行中' && !current(paper)) return false
     if (status === '已完成' && !history(paper).length) return false
     if (status === '已收藏' && !favorite(paper)) return false
@@ -404,6 +412,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     const attempt: PaperAttempt = {
       id: uid(),
       paperId: paper.id,
+      questionIds: idsFor(paper).length ? idsFor(paper) : undefined,
       started,
       values: {},
       mode,
@@ -449,7 +458,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
                 : materials(paper).every((id) => files.includes(id))
                   ? paper.kind === 'listening' && !paper.audioUrl
                     ? '题册已导入 · 录音自备'
-                    : '资料已就绪'
+                    : 'PDF 已导入'
                   : paper.doc === 'wsample'
                     ? '含考官点评'
                     : docs[paper.doc].pages && docs[paper.doc].url
@@ -473,7 +482,9 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
       <article className="ps-entry" key={a.id}>
         <div>
           <small>
-            {when(a.done || a.started)} · {a.mode === 'timed' ? '限时' : '自由练习'} · {result(a)}
+            {when(a.done || a.started)} ·{' '}
+            {a.retry ? '错题重练' : a.examId ? '连续模考' : a.mode === 'timed' ? '限时' : '自由练习'} ·{' '}
+            {result(a)}
           </small>
           <h3>
             {paper.group} · {paper.title}
@@ -481,10 +492,14 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
           {!!errors.length && <p>错题 {errors.map((n) => 'Q' + n).join('、')}</p>}
         </div>
         <div className="pr-actions">
-          {a.done && (
-            <button className="pr-small" onClick={() => action(paper)}>
-              {current(paper) ? '继续新一轮' : '再练一次'}
-            </button>
+          {a.retry ? (
+            <a href="#notes/wrong">错题本</a>
+          ) : (
+            a.done && (
+              <button className="pr-small" onClick={() => action(paper)}>
+                {current(paper) ? '继续新一轮' : '再练一次'}
+              </button>
+            )
           )}
           <button className="pr-small pr-primary" onClick={() => open(a)}>
             {a.done ? '查看复盘' : '继续作答'}
@@ -499,6 +514,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
       paper,
       p,
       attempt: a,
+      initialQuestion: mode?.startsWith('q') ? Number(mode.slice(1)) : undefined,
       history: history(paper).filter((other) => other.id !== a.id && other.started < a.started),
       patch: (values, results) => changePractice((data) => updateAttempt(data, a.id, values, results)),
       finish: (values = {}, results) =>
@@ -523,9 +539,13 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
                 <small>
                   {a.deadline === a.done ? '时间到，已交卷' : '已提交'} · {result(a)}
                 </small>
-                <button className="pr-small" onClick={() => action(paper)}>
-                  {current(paper) ? '继续新一轮' : '再练一次'}
-                </button>
+                {a.retry ? (
+                  <a href="#notes/wrong">返回错题本</a>
+                ) : (
+                  <button className="pr-small" onClick={() => action(paper)}>
+                    {current(paper) ? '继续新一轮' : '再练一次'}
+                  </button>
+                )}
               </>
             ) : a.deadline ? (
               <Countdown deadline={a.deadline} />
@@ -541,7 +561,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
   function prepare(paper: Paper) {
     const pending = current(paper)
     const docsNeeded = materials(paper)
-    const warning = indexedBook(paper.doc)?.warning(paper) || c8Warning(paper)
+    const warning = indexedBook(paper.doc)?.warning(paper)
     const ready = docsNeeded.every((id) => files.includes(id))
     return (
       <div className="ps-stack" key={paper.id}>
@@ -574,13 +594,21 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
               ? '这份大字版官方样卷共 40 题，录音约 46 分钟，每节播放两遍。适合精听，标准考试每节只播放一次。'
               : paper.doc === 'lsample'
                 ? '本题配有官方录音，交卷后可以回听、对照原文。'
-                : '教材 PDF 不含录音。进入练习后，请选择本套配套音频，可一次选 4 段。建议先用自由练习准备录音。'}
+                : '教材 PDF 不含录音。请先导入本套配套音频并试听，再开始限时练习。'}
           </p>
         )}
         <Materials owner={p.userKey} items={docsNeeded} files={files} expand />
+        {!pending && kind === 'listening' && (
+          <SoundCheck
+            key={paper.id}
+            owner={p.userKey}
+            paper={paper}
+            onReady={(v: boolean) => setSound(v ? paper.id : '')}
+          />
+        )}
         <div className="pr-row ps-start">
           <div>
-            <h3>{pending ? '已有未完成的作答' : ready ? '资料已就绪' : '还没有导入全部资料'}</h3>
+            <h3>{pending ? '已有未完成的作答' : ready ? 'PDF 已导入' : '还没有导入全部资料'}</h3>
             {!ready && (
               <p>
                 可先导入，或对照手里的原题直接作答。
@@ -599,7 +627,11 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
                 {kind === 'speaking' ? '开始口语练习' : '自由练习'}
               </button>
               {paper.minutes && (
-                <button className="pr-primary" onClick={() => start(paper, 'timed')}>
+                <button
+                  className="pr-primary"
+                  disabled={kind === 'listening' && sound !== paper.id}
+                  onClick={() => start(paper, 'timed')}
+                >
                   <Clock />
                   限时 {paper.minutes} 分钟
                 </button>
@@ -634,6 +666,9 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
                     : tips[kind]}
             </p>
           </div>
+          <a href="#materials">
+            <FolderOpen /> 资料中心
+          </a>
           {kind === 'speaking' && (
             <button
               disabled={!pool.length}
@@ -828,17 +863,19 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
       '全部',
       '进行中',
       '已完成',
-      ...(kind === 'reading' || kind === 'listening' ? ['错题'] : []),
+      ...(kind === 'reading' || kind === 'listening' ? ['待核对', '错题'] : []),
       '收藏',
     ]
     const rows = records.filter((a) =>
-      currentTab === '错题'
-        ? a.wrong?.length
-        : currentTab === '进行中'
-          ? !a.done
-          : currentTab === '已完成'
-            ? a.done
-            : true
+      currentTab === '待核对'
+        ? ['待核对', '部分核对'].includes(statusOf(a))
+        : currentTab === '错题'
+          ? a.wrong?.length
+          : currentTab === '进行中'
+            ? !a.done
+            : currentTab === '已完成'
+              ? a.done
+              : true
     )
     const saved = catalog.filter(favorite)
     return (

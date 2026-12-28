@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Check, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
-import type { Word } from './types'
+import type { Word, WordSkill } from './types'
+import { wordSkills, skillLabels, skillsOf, mergeSources } from './wordTags'
+import './wordTags.css'
 import { lookup } from './words'
 import { norm } from './model'
 import { Dialog, Say } from './ui'
 
-export type Seed = { word?: string; source?: string; example?: string; edit?: Word }
+export type Seed = { word?: string; source?: string; skills?: WordSkill[]; example?: string; edit?: Word }
 type Props = {
   seed: Seed
   mine: Word[]
@@ -17,6 +19,8 @@ const combine = (a?: string, b?: string) => (!a ? b : !b || a.includes(b) ? a : 
 export default function Add({ mine, seed, save, close, notify }: Props) {
   const [text, set] = useState(seed.edit?.word || seed.word || '')
   const [src, setSrc] = useState(seed.edit?.source || seed.source || '自主添加')
+  const [chosen, selectSkills] = useState<WordSkill[] | undefined>(seed.edit?.skills ?? seed.skills)
+  const tags = skillsOf({ source: src, skills: chosen })
   const [rows, show] = useState<Word[]>([])
   const [waiting, wait] = useState(false)
   const [open, expand] = useState('')
@@ -89,7 +93,8 @@ export default function Add({ mine, seed, save, close, notify }: Props) {
       rows.map((w) => ({
         ...w,
         zh: w.zh.trim(),
-        source: seed.edit ? src : combine(w.source, src) || '自主添加',
+        source: mergeSources(seed.edit ? undefined : w.source, src),
+        skills: seed.edit ? tags : Array.from(new Set([...skillsOf(w), ...tags])),
       }))
     )
   }
@@ -120,6 +125,26 @@ export default function Add({ mine, seed, save, close, notify }: Props) {
           onChange={(e) => setSrc(e.target.value)}
         />
       </label>
+      <fieldset className="word-skills">
+        <legend>练习分类 · 可多选</legend>
+        <div className="row wrap">
+          {wordSkills.map((key) => (
+            <label key={key}>
+              <input
+                type="checkbox"
+                checked={tags.includes(key)}
+                onChange={(e) =>
+                  selectSkills(e.target.checked ? [...tags, key] : tags.filter((item) => item !== key))
+                }
+              />
+              {skillLabels[key]}
+            </label>
+          ))}
+        </div>
+        <small>
+          {seed.edit ? '取消全部勾选可移到未分类。' : '根据来源预选，可自行调整。重复录入会保留原有分类。'}
+        </small>
+      </fieldset>
       {waiting && <p className="muted">正在查词…</p>}
       {error && <p role="alert">{error}</p>}
       {!!rows.length && (
@@ -173,6 +198,8 @@ export default function Add({ mine, seed, save, close, notify }: Props) {
                   ['translation', '例句翻译'],
                   ['collocation', '常用搭配'],
                   ['synonym', '近义表达'],
+                  ['derivatives', '词族与派生'],
+                  ['usage', '读写提示'],
                   ['topic', '话题'],
                   ['note', '个人笔记'],
                 ] as const

@@ -208,6 +208,9 @@ function WordDetail({ word: w }: { word: Word }) {
           {w.translation && <small>{w.translation}</small>}
         </blockquote>
       )}
+      {w.synonym && <small>近义表达 · {w.synonym}</small>}
+      {w.derivatives && <small>词族与派生 · {w.derivatives}</small>}
+      {w.usage && <small>读写提示 · {w.usage}</small>}
       {w.note && <small>我的笔记 · {w.note}</small>}
       {w.source && <small>来源 · {w.source}</small>}
     </div>

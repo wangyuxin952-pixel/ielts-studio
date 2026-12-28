@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Check, ChevronLeft, ChevronRight, Flag, X } from 'lucide-react'
 import { Dialog } from './ui'
-import { c8Pages, c8Options, c8Hint, c8Warning } from './cambridge8'
-import { paperFile } from './pdfFiles'
+import { sourceId, skillOf, groupFor } from './review'
+import { answerDoc, readKey, sharedGroups } from './localGrading'
 import PaperAudio from './PaperAudio'
-import PaperPdf, { readPages } from './PaperPdf'
-import { isGeneral, indexedBook, isBook, type Paper, type PaperProps } from './papers'
+import PaperPdf from './PaperPdf'
+import { docs, supplementId, isGeneral, indexedBook, isBook, type Paper, type PaperProps } from './papers'
 import {
   gradeStats,
   markAnswers,
@@ -17,6 +17,7 @@ import {
   type Responses,
 } from './paperGrading'
 import './paperReading.css'
+import { Supplement } from './Supplement'
 
 const reasons = ['定位错误', '同义替换', '长难句', '判断依据', '拼写或单复数', '字数限制', '时间不足', '其他']
 const trueFalse = ['TRUE', 'FALSE', 'NOT GIVEN']
@@ -24,7 +25,6 @@ const letters = (count: number) => Array.from('ABCDEFGHI'.slice(0, count))
 
 // Page numbers and response formats are metadata. Question text and keys stay in the source document.
 function materials(paper: Paper, n: number): { text?: number[]; questions?: number[]; passage?: number } {
-  if (paper.doc === 'c8') return c8Pages(paper, n)
   const book = indexedBook(paper.doc)
   if (book) return book.pages(paper, n)
   if (paper.doc === 'lfull') {
@@ -54,7 +54,6 @@ function materials(paper: Paper, n: number): { text?: number[]; questions?: numb
 }
 
 function options(paper: Paper, n: number) {
-  if (paper.doc === 'c8') return c8Options(paper, n)
   const book = indexedBook(paper.doc)
   if (book) return book.options(paper, n)
   if (paper.doc === 'lfull') {
@@ -94,12 +93,12 @@ function options(paper: Paper, n: number) {
 }
 
 function hint(paper: Paper, n: number) {
-  if (paper.doc === 'c8') return c8Hint(paper, n)
   const book = indexedBook(paper.doc)
   if (book) return book.hint(paper, n)
   if (paper.kind === 'listening') return '按题目要求填写，注意拼写和字数'
   if (paper.doc === 'rtext') {
     if (n >= 7 && n <= 13) return '限填一个单词'
+    if (n === 24 || n === 25) return '各填最多两个单词，第 24、25 题顺序不限'
     if (n >= 23 && n <= 26) return '最多填写两个单词'
   }
   if (paper.doc === 'rskills') {
@@ -114,17 +113,7 @@ function useReadingKey(owner: string, paper: Paper, done: boolean) {
   const [pdfKey, setPdfKey] = useState<AnswerKey>()
   const [message, setMessage] = useState('')
   const [version, refresh] = useState(0)
-  const keyDoc = isBook(paper.doc)
-    ? paper.doc + 'key'
-    : paper.doc === 'lfull'
-      ? 'lkey'
-      : paper.doc === 'lsample'
-        ? 'lsample'
-        : paper.doc === 'rtext'
-          ? 'rkey'
-          : paper.doc === 'rskills'
-            ? 'rskills'
-            : undefined
+  const keyDoc = answerDoc(paper)
   useEffect(() => {
     if (!done || !keyDoc) return
     let active = true
@@ -135,21 +124,7 @@ function useReadingKey(owner: string, paper: Paper, done: boolean) {
     window.addEventListener('paperfiles', changed)
     setPdfKey(undefined)
     setMessage('正在核对本机答案…')
-    async function getKey(doc: string) {
-      if (isBook(paper.doc)) {
-        const table = (await paperFile(owner, doc))?.keys?.[paper.keyId || paper.id]
-        if (!table || !paper.questionIds) return table
-        return selectAnswers(table, paper.questionIds)
-      }
-      const pages = await readPages(owner, doc, paper.answerPages)
-      return parseAnswerKey(
-        pages.join('\n'),
-        paper.first!,
-        paper.last!,
-        paper.kind === 'listening' ? 'listening' : doc === 'rkey' ? 'large' : 'skill'
-      )
-    }
-    getKey(keyDoc)
+    readKey(owner, paper)
       .then((key) => {
         if (!active) return
         if (key) setPdfKey(key)
@@ -189,7 +164,7 @@ function PasteKey({
   const [raw, setRaw] = useState('')
   const [error, setError] = useState(false)
   function submit() {
-    const all = parseAnswerKey(raw, first, last) ?? (gaps && parseAnswerKey(raw, 1, 40))
+    const all = parseAnswerKey(raw, first, last) ?? parseAnswerKey(raw, 1, 40)
     const key = all && selectAnswers(all, ids)
     if (key) apply(key)
     else setError(true)
@@ -247,10 +222,17 @@ function ReadingSession(props: PaperProps) {
   const first = paper.first ?? 1,
     last = paper.last ?? 40
   const ids = paper.questionIds || questionRange(first, last)
-  const n = ids.includes(values.cursor) ? values.cursor : first
+  const [reviewCursor, point] = useState(props.initialQuestion)
+  useEffect(() => point(props.initialQuestion), [props.initialQuestion])
+  const n =
+    attempt.done && reviewCursor && ids.includes(reviewCursor)
+      ? reviewCursor
+      : ids.includes(values.cursor)
+        ? values.cursor
+        : first
   const book = indexedBook(paper.doc)
   const block = book?.block(paper, n)
-  const warning = book?.warning(paper, n) || c8Warning(paper, n)
+  const warning = book?.warning(paper, n)
   const done = Boolean(attempt.done)
   const answers: Responses = values.answers || {}
   const flags: Marks = values.flags || {}
@@ -281,7 +263,13 @@ function ReadingSession(props: PaperProps) {
     (paper.doc === 'lfull' && [25, 26, 39, 40].includes(n)) ||
     (paper.doc === 'rtext' && ((n >= 19 && n <= 22) || n === 38 || n === 39))
   const reason = values.reasons?.[n] || ''
-  const pdfProps = { owner: p.userKey, addWord: p.addWord, notify: p.notify, title: paper.title }
+  const pdfProps = {
+    owner: p.userKey,
+    addWord: p.addWord,
+    notify: p.notify,
+    title: paper.title,
+    study: { paperId: sourceId(paper), number: n, review: done, timed: attempt.mode === 'timed' },
+  }
 
   // Timed attempts may have been submitted outside this view. Persist only verdicts,
   // never the key. Preserve previous marks when opening a different device without files.
@@ -296,13 +284,18 @@ function ReadingSession(props: PaperProps) {
       (complete && total !== attempt.total) ||
       wrong.join() !== (attempt.wrong || []).join()
     ) {
-      patch(changed ? { marks: auto, pasted: manual } : {}, { score, total, wrong })
+      patch(changed ? { marks: auto, pasted: manual, groups: sharedGroups(key!) } : {}, {
+        score,
+        total,
+        wrong,
+      })
     }
   })
 
   function go(i: number, scroll = false) {
     if (!ids.includes(i)) return
-    patch({ cursor: i })
+    if (done) point(i)
+    else patch({ cursor: i })
     if (scroll) entry.current?.scrollIntoView({ block: 'nearest' })
   }
   function jump(list: number[]) {
@@ -319,9 +312,9 @@ function ReadingSession(props: PaperProps) {
   }
 
   const byType = new Map<string, number[]>()
-  if (done && checked === total && block) {
+  if (done && checked === total) {
     for (const id of ids) {
-      const type = book!.block(paper, id)!.type
+      const type = skillOf(paper, id)
       if (!byType.has(type)) byType.set(type, [])
       byType.get(type)!.push(id)
     }
@@ -329,8 +322,14 @@ function ReadingSession(props: PaperProps) {
 
   return (
     <div className="pread">
-      {listening && <PaperAudio {...props} />}
+      {listening && <PaperAudio {...props} attempt={{ ...attempt, values: { ...values, cursor: n } }} />}
       {warning && <p className="ps-alert">{warning}</p>}
+      {docs[supplementId(paper)] && (done || attempt.mode === 'study') && (
+        <details className="pr-panel">
+          <summary>补充页 · 手动对照，不计入本卷成绩</summary>
+          <Supplement {...pdfProps} doc={supplementId(paper)} />
+        </details>
+      )}
       {done && paper.transcriptPages && (
         <section className="pr-panel pread-result">
           <div className="pr-row">
@@ -364,6 +363,7 @@ function ReadingSession(props: PaperProps) {
                 : '已核对 ' + checked + ' / ' + total + ' 题'}
             </h3>
             <div className="pr-actions">
+              <a href="#notes/wrong">错题本</a>
               {keyDoc && (
                 <button className="pr-small" aria-expanded={showKey} onClick={() => setShowKey(!showKey)}>
                   {showKey ? '收起答案页' : pdfKey || isBook(paper.doc) ? '查看答案页' : '导入答案 PDF'}
@@ -550,7 +550,11 @@ function ReadingSession(props: PaperProps) {
             ) : choices ? (
               <>
                 {block?.hint && <small>{block.hint}</small>}
-                {pair && <small>本组选择两项，每个题号选一项。</small>}
+                {listening && groupFor(sourceId(paper), n).length > 2 ? (
+                  <small>本组选择 {groupFor(sourceId(paper), n).length} 项，每题选一项，顺序不限。</small>
+                ) : (
+                  pair && <small>本组选择两项，每个题号选一项。</small>
+                )}
                 <div className="pr-actions pread-choices" role="group" aria-label={'第 ' + n + ' 题答案'}>
                   {choices.map((choice) => (
                     <button
@@ -687,6 +691,10 @@ function ReadingSession(props: PaperProps) {
           last={last}
           close={() => setDialog(undefined)}
           apply={(key) => {
+            for (const id of ids) {
+              const group = groupFor(sourceId(paper), id)
+              if (group.length > 1 && group.every((n) => key[n])) key[id] = { ...key[id], ids: group }
+            }
             setPasted(key)
             setDialog(undefined)
           }}

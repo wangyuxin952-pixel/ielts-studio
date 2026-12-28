@@ -38,6 +38,7 @@ import {
 import { Say, Dialog, Switch } from './ui'
 import { supportsMode } from './Session'
 import type { Seed } from './Add'
+import { hasContext, matchesTag, skillText, skillLabels, wordSkills, sourcesOf } from './wordTags'
 export type Collections = Record<Library, Word[]>
 export type Start = (
   lib: Library,
@@ -81,6 +82,8 @@ export function LibraryView(p: LibProps) {
     level: '',
     topic: '',
     source: '',
+    skill: '',
+    context: '',
     time: '',
     date: day(),
     sort: '',
@@ -97,10 +100,13 @@ export function LibraryView(p: LibProps) {
             d = w.added ? day(w.added) : ''
           return (
             (!filter.query ||
-              norm(w.word + ' ' + w.zh + ' ' + (w.note || '')).includes(norm(filter.query))) &&
+              norm(
+                [w.word, w.zh, w.note, w.collocation, w.synonym, w.derivatives, w.source].join(' ')
+              ).includes(norm(filter.query))) &&
             (!filter.level || w.level === Number(filter.level)) &&
             (!filter.topic || w.topic === filter.topic) &&
-            (!filter.source || filter.source === w.source) &&
+            matchesTag(w, filter.skill, filter.source) &&
+            (!filter.context || hasContext(w)) &&
             (!filter.time ||
               (filter.time === 'date' ? d === filter.date : d >= offset(1 - Number(filter.time)))) &&
             (!filter.status ||
@@ -135,7 +141,13 @@ export function LibraryView(p: LibProps) {
     .slice()
     .reverse()
   const all = (key: 'source' | 'topic') =>
-    Array.from(new Set(words.map((w) => w[key]).filter(Boolean)))
+    Array.from(
+      new Set(
+        key === 'source'
+          ? words.flatMap((w) => sourcesOf(w.source || '自主添加'))
+          : words.map((w) => w.topic).filter(Boolean)
+      )
+    )
       .sort()
       .map((v) => <option key={v}>{v}</option>)
   const read = (item: Word) => {
@@ -220,7 +232,7 @@ export function LibraryView(p: LibProps) {
               <Search />
               <input
                 aria-label="搜索词库"
-                placeholder="查找单词、中文或笔记"
+                placeholder="查找词义、搭配或笔记"
                 value={filter.query}
                 onChange={(e) => apply({ query: e.target.value })}
               />
@@ -254,6 +266,19 @@ export function LibraryView(p: LibProps) {
                   <option value="">所有来源</option>
                   {all('source')}
                 </select>
+                <select
+                  aria-label="练习分类"
+                  value={filter.skill}
+                  onChange={(e) => apply({ skill: e.target.value })}
+                >
+                  <option value="">全部分类</option>
+                  {wordSkills.map((skill) => (
+                    <option key={skill} value={skill}>
+                      {skillLabels[skill]}
+                    </option>
+                  ))}
+                  <option value="none">未分类</option>
+                </select>
               </>
             ) : (
               <select
@@ -269,6 +294,14 @@ export function LibraryView(p: LibProps) {
                 ))}
               </select>
             )}
+            <select
+              aria-label="例句与用法"
+              value={filter.context}
+              onChange={(e) => apply({ context: e.target.value })}
+            >
+              <option value="">全部词条</option>
+              <option value="complete">含例句与读写提示</option>
+            </select>
             <select aria-label="话题" value={filter.topic} onChange={(e) => apply({ topic: e.target.value })}>
               <option value="">全部话题</option>
               {all('topic')}
@@ -331,7 +364,9 @@ export function LibraryView(p: LibProps) {
                     {w.zh || '待补充释义'}
                     <small>
                       {mine
-                        ? day(w.added) + ' · ' + (w.source || '自主添加')
+                        ? [w.added ? day(w.added) : '', skillText(w), w.source || '自主添加']
+                            .filter(Boolean)
+                            .join(' · ')
                         : 'Level ' + w.level + ' · ' + w.topic}
                       {r ? ' · 错 ' + r.errors + ' 次' : ''}
                     </small>
@@ -468,12 +503,20 @@ export function LibraryView(p: LibProps) {
           <div className="muted">{detail.phonetic && '/' + detail.phonetic + '/'}</div>
           <p>{detail.zh || '待补释义'}</p>
           <div className="detail">
+            {mine && (
+              <p>
+                <b>分类</b>
+                {skillText(detail) || '未分类'}
+              </p>
+            )}
             {(
               [
                 ['collocation', '搭配'],
                 ['example', '例句'],
                 ['translation', '句意'],
                 ['synonym', '近义表达'],
+                ['derivatives', '词族与派生'],
+                ['usage', '读写提示'],
                 ['note', '笔记'],
                 ['source', '来源'],
               ] as const

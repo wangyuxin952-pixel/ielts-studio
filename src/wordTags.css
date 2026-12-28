@@ -1,0 +1,43 @@
+.word-skills {
+  min-width: 0;
+  margin: 14px 0;
+  border: 1px solid #d9e1ed;
+  border-radius: 12px;
+  padding: 8px 12px 12px;
+  color: #465977;
+  font-size: 13px;
+}
+.word-skills legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+.word-skills .row {
+  gap: 6px;
+}
+.word-skills label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #f5f8fc;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.word-skills label:has(input:checked) {
+  background: #e8f0ff;
+  color: var(--blue);
+}
+.word-skills input {
+  margin: 0;
+}
+.word-skills small {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.6;
+  font-size: 12px;
+}
+@media (max-width: 460px) {
+  .word-skills label {
+    flex: 1 1 42%;
+  }
+}

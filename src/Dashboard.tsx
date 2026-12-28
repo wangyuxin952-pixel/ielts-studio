@@ -34,6 +34,9 @@ import {
 import { Cover, type LibProps } from './Library'
 import { Dialog, Say, taskIcons, Switch } from './ui'
 import type { Library } from './types'
+import { activeExam } from './exam'
+import { Targets, Suggested, StudyInsights } from './StudyInsights'
+import { recommendations } from './recommend'
 import london from './london.jpg'
 type Props = { p: LibProps; go: (k: string) => void; edit: () => void }
 const isBook = (key: Task): key is Library => key === 'system' || key === 'mine'
@@ -156,6 +159,8 @@ export function Dashboard({ p, go, edit }: Props) {
     salute =
       hour < 5 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好'
   const next = tasks.find((t) => isBook(t.k) && result[t.k].due.length) || tasks.find((t) => !t.done)
+  const planOfDay = recommendations(s, tasks, go, !!activeExam(s.practice))
+  const suggested = planOfDay.cards[0]
   const has = books.mine.some((m) => m.word.toLowerCase() === w.word)
   return (
     <div className="home">
@@ -182,14 +187,29 @@ export function Dashboard({ p, go, edit }: Props) {
           <button
             className="primary"
             onClick={() =>
-              active ? resume(active) : next ? next.act() : go(tasks.length ? 'stats' : 'words')
+              suggested
+                ? suggested.act()
+                : active
+                  ? resume(active)
+                  : next
+                    ? next.act()
+                    : go(tasks.length ? 'stats' : 'words')
             }
           >
-            {active ? '继续学习' : next ? '开始学习' : tasks.length ? '查看学习报告' : '进入词库'}
+            {suggested
+              ? suggested.name
+              : active
+                ? '继续学习'
+                : next
+                  ? '开始学习'
+                  : tasks.length
+                    ? '查看学习报告'
+                    : '进入词库'}
             <ArrowRight />
           </button>
         </div>
       </section>
+      <Suggested plan={s.plan} planOfDay={planOfDay} edit={edit} />
       <div className="dashgrid">
         <div>
           <div className="row spread section">
@@ -398,6 +418,7 @@ export function PlanDialog({
           </select>
         </label>
       </div>
+      <Targets plan={plan} patch={patch} />
       <p className="hint">勾选要保留的每日任务，用箭头调整顺序。没有可学新词时会自动隐藏对应任务。</p>
       {plan.order.map((k, i) => (
         <div className="row spread order" key={k}>
@@ -476,6 +497,8 @@ export function Statistics({ p, edit }: Props) {
           调整计划
         </button>
       </div>
+      <StudyInsights s={s} />
+      <h2>词汇学习</h2>
       <div className="row spread wrap">
         <Switch lib={lib} change={change} />
         <select aria-label="统计时间" value={period} onChange={(e) => span(+e.target.value)}>

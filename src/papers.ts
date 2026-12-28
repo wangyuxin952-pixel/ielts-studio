@@ -1,6 +1,6 @@
 import { book9 } from './cambridge9.ts'
 import { book10 } from './cambridge10.ts'
-import { cambridge8 } from './cambridge8.ts'
+import { book8 } from './cambridge8.ts'
 // Public metadata only. The source files, page annotations and answer keys stay on the device.
 export const docs: Record<string, { title: string; url: string; pages?: number }> = {
   c10: { title: '剑桥雅思 10 · 题册', url: '', pages: 112 },
@@ -106,6 +106,9 @@ export type Results = { score?: number; total?: number; wrong?: number[] }
 export type PaperAttempt = Results & {
   id: string
   paperId: string
+  questionIds?: number[]
+  retry?: boolean
+  examId?: string
   done?: number
   mode: 'study' | 'timed'
   values: Record<string, any>
@@ -122,6 +125,8 @@ export type PaperContext = {
   save: (patch: PracticeData) => void
 }
 export type PaperProps = {
+  initialQuestion?: number
+  exam?: boolean
   p: PaperContext
   paper: Paper
   attempt: PaperAttempt
@@ -218,7 +223,7 @@ export const papers: Paper[] = [
       audioUrl: 'https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-' + slug + '.mp3',
     })
   ),
-  ...cambridge8,
+  ...book8.papers,
   ...book9.papers,
   ...book10.papers,
   ...retiredSpeaking.map(
@@ -366,13 +371,24 @@ for (const book of [20, 21]) {
     }
   }
 }
+// Per-paper supplemental scans never change the verified key or the grading denominator.
+export const supplementId = (paper: Paper) => 'extra-' + (paper.keyId || paper.id)
+for (const p of papers) {
+  if (p.first && /^c(8|9|10)-[1234ab]-[lr]$/.test(p.id) && p.questionIds && p.questionIds.length < 40) {
+    docs[supplementId(p)] = {
+      title: p.title + (p.kind === 'reading' ? ' 阅读' : ' 听力') + ' · 补充页',
+      url: '',
+    }
+  }
+}
 const indexed = new Map([
+  ['c8', book8],
   ['c9', book9],
   ['c10', book10],
 ])
 export const indexedBook = (doc: string) => indexed.get(doc)
 export const isGeneral = (paper: Paper) => /^c\d+-[ab]-/.test(paper.id)
-export const localBooks = ['c8', ...indexed.keys()]
+export const localBooks = [...indexed.keys()]
 export const isBook = (doc: string) => localBooks.includes(doc)
 export const materials = (paper: Paper) =>
   isBook(paper.doc) && paper.kind !== 'speaking'
@@ -413,10 +429,10 @@ export function updateAttempt(
     values: expired ? prev.values : { ...prev.values, ...values },
   }
   const patch: PracticeData = { [key]: next }
-  if (done && (!prev.done || prev.score !== next.score || prev.total !== next.total)) {
+  if (done && !prev.examId && (!prev.done || prev.score !== next.score || prev.total !== next.total)) {
     const log = {
       paperAttemptId: id,
-      title: paper.group + ' · ' + paper.title,
+      title: (prev.retry ? '错题重练' : prev.examId ? '连续模考' : paper.group) + ' · ' + paper.title,
       kind: paper.kind,
       at: done,
       elapsed: Math.max(0, Math.round((done - prev.started) / 1000)),
