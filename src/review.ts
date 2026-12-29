@@ -1,18 +1,19 @@
 import { day, offset } from './model.ts'
 import {
   attemptsOf,
-  papers,
+  allPapers,
   indexedBook,
   type Paper,
   type PaperAttempt,
   type PracticeData,
   type Skill,
 } from './papers.ts'
+import { entries, unitFor } from './dailyBank.ts'
 import { questionRange } from './paperGrading.ts'
 import { listening, reading, type Lesson, type Question } from './lessons.ts'
 
 const all = [...reading, ...listening]
-const paperMap = new Map(papers.map((p) => [p.id, p]))
+const paperMap = new Map(allPapers.map((p) => [p.id, p]))
 export const sourceId = (paper: Paper) => (paper.doc === 'rtext' ? 'r-full' : paper.keyId || paper.id)
 export const findPaper = (id: string) => paperMap.get(id)
 export const objective = (p: Paper) => p.kind === 'reading' || p.kind === 'listening'
@@ -29,6 +30,7 @@ export function attemptPaper(p: Paper, a: PaperAttempt): Paper {
     questionIds: ids,
     first: ids[0],
     last: ids.at(-1),
+    ...(a.section ? { group: '分节练习 · Part ' + a.section, part: a.section } : {}),
     ...(a.retry ? { group: '错题重练', minutes: undefined } : {}),
   }
 }
@@ -74,6 +76,7 @@ type Row = {
   paper?: Paper
   section: string
   first: boolean
+  mode: 'standard' | 'assisted' | 'warmup' | 'retry'
 }
 const groups: Record<string, number[][]> = {
   'c8-1-l': [
@@ -147,6 +150,8 @@ const readingTypes: [number, string][] = [
 ]
 export function skillOf(p: Paper, n: number) {
   if (p.kind === 'listening') return 'Part ' + (p.part || Math.ceil(n / 10))
+  const unit = unitFor(p.id)
+  if (unit) return entries(unit)[n - 1]?.g.type || '未分类'
   if (p.doc === 'rtext') return readingTypes.find(([end]) => n <= end)?.[1] || '未分类'
   return indexedBook(p.doc)?.block(p, n)?.type || (p.group === '题型专项' ? p.title : '未分类')
 }
@@ -164,7 +169,9 @@ export function observations(data: PracticeData) {
       const correct = verdict(a, n)
       if (correct === undefined) continue
       const section =
-        indexedBook(p.doc)?.block(p, n)?.passage || (p.doc === 'rtext' ? (n <= 13 ? 1 : n <= 26 ? 2 : 3) : 0)
+        (unitFor(p.id)?.kind === 'reading' ? p.part : undefined) ||
+        indexedBook(p.doc)?.block(p, n)?.passage ||
+        (p.doc === 'rtext' ? (n <= 13 ? 1 : n <= 26 ? 2 : 3) : 0)
       rows.push({
         root,
         kind: p.kind as Row['kind'],
@@ -174,6 +181,7 @@ export function observations(data: PracticeData) {
         skill: skillOf(p, n),
         reason: a.values.reasons?.[n] || '',
         at: a.done,
+        mode: a.retry ? 'retry' : a.mode === 'study' || a.interrupted ? 'assisted' : 'standard',
         correct,
         attempt: a.id,
         group: groupFor(root, n, a.values.groups),
@@ -193,6 +201,7 @@ export function observations(data: PracticeData) {
           root: lesson.id,
           kind: lesson.id.startsWith('l') ? 'listening' : 'reading',
           lesson,
+          mode: log.filter?.startsWith('@') ? 'retry' : 'warmup',
           n: i + 1,
           skill: q.type,
           section: '',

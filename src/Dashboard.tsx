@@ -36,9 +36,10 @@ import { Dialog, Say, taskIcons, Switch } from './ui'
 import type { Library } from './types'
 import { activeExam } from './exam'
 import { Targets, Suggested, StudyInsights } from './StudyInsights'
+import { useDailyReady } from './useDailyReady'
 import { recommendations } from './recommend'
 import london from './london.jpg'
-type Props = { p: LibProps; go: (k: string) => void; edit: () => void }
+type Props = { owner?: string; p: LibProps; go: (k: string) => void; edit: () => void }
 const isBook = (key: Task): key is Library => key === 'system' || key === 'mine'
 function days(s: State) {
   const a = new Set<string>()
@@ -94,7 +95,8 @@ function Week({ s, go }: { s: State; go: (k: string) => void }) {
     </section>
   )
 }
-export function Dashboard({ p, go, edit }: Props) {
+export function Dashboard({ p, go, edit, owner }: Props) {
+  const ready = useDailyReady(owner || '')
   const { s, books, seen, add, learn, resume, notify } = p,
     today = day(),
     date = new Date()
@@ -137,8 +139,8 @@ export function Dashboard({ p, go, edit }: Props) {
         done: !!s.practice.logs?.some((l: any) => l.kind === k && day(l.at) === today),
         desc: (
           {
-            listening: '精听一段材料，完成听写',
-            reading: '阅读一篇短文，完成检测',
+            listening: '完成 1 节听力，复听错题',
+            reading: '限时 20 分钟，完成 1 篇阅读',
             speaking: '选一个话题录音并回听',
             writing: '完成一篇作文或段落',
             mock: '完成一次计时训练',
@@ -159,7 +161,7 @@ export function Dashboard({ p, go, edit }: Props) {
     salute =
       hour < 5 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好'
   const next = tasks.find((t) => isBook(t.k) && result[t.k].due.length) || tasks.find((t) => !t.done)
-  const planOfDay = recommendations(s, tasks, go, !!activeExam(s.practice))
+  const planOfDay = recommendations(s, tasks, go, !!activeExam(s.practice), ready)
   const suggested = planOfDay.cards[0]
   const has = books.mine.some((m) => m.word.toLowerCase() === w.word)
   return (

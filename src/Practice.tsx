@@ -32,6 +32,7 @@ import {
 } from './lessons'
 import './practice.css'
 import ExamRoom from './ExamRoom'
+import { DailyHub } from './DailyHub'
 import PaperStudio from './PaperStudio'
 import type { PracticeData } from './papers'
 
@@ -239,7 +240,7 @@ function PracticeList(p: Context) {
   if (session) return <Quiz {...p} {...session} leave={() => start(undefined)} />
   return (
     <>
-      {p.page === 'listening' && <LocalAudio notify={p.notify} />}
+      {!mock && <DailyHub p={p} kind={read ? 'reading' : 'listening'} />}
       {mock ? (
         <section className="pr-panel">
           <h2>原创限时小测</h2>
@@ -276,60 +277,68 @@ function PracticeList(p: Context) {
         </section>
       ) : (
         <>
-          <div className="pr-row">
-            <h2>专项练习</h2>
-            {read ? (
-              <select aria-label="题型筛选" value={filter} onChange={(e) => setFilter(e.target.value)}>
-                <option value="">全部题型</option>
-                {[...new Set(list.flatMap((l) => l.qs.map((q) => q.type)))].map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            ) : (
-              <small>英文合成语音 · 四个场景</small>
-            )}
-          </div>
-          <div className="pr-grid">
-            {list.map((l, i) => {
-              const count = l.qs.filter((q) => !filter || q.type === filter).length
-              const last = logs.find((log) => log.lessons?.[0] === l.id && (log.filter || '') === filter)
-              return (
-                count > 0 && (
-                  <button className="pr-lesson" key={l.id} onClick={() => start({ sets: [l], filter })}>
-                    <span className="pr-row">
-                      <span className="pr-tag">{l.topic}</span>
-                      <small>{last ? '上次 ' + last.score + ' / ' + last.total : '练习 0' + (i + 1)}</small>
-                    </span>
-                    <strong>{l.title}</strong>
-                    <span className="pr-row">
-                      <span>
-                        {filter || l.focus}　{count} 题
-                      </span>
-                      <span className="pr-arrow">
-                        <ChevronRight />
-                      </span>
-                    </span>
-                  </button>
-                )
-              )
-            })}
-          </div>
-          <div className="pr-row">
-            <small>站内内容为原创短练习，题材与数据均为模拟。</small>
-            <a
-              target="_blank"
-              rel="noreferrer"
-              href="https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
-            >
-              更多官方样题 <ExternalLink />
-            </a>
-          </div>
+          <details className="pr-panel dh-warm">
+            <summary>基础热身 · 4 组短练习</summary>
+            <div className="ps-stack">
+              {p.page === 'listening' && <LocalAudio notify={p.notify} />}
+              <div className="pr-row">
+                <h2>专项练习</h2>
+                {read ? (
+                  <select aria-label="题型筛选" value={filter} onChange={(e) => setFilter(e.target.value)}>
+                    <option value="">全部题型</option>
+                    {[...new Set(list.flatMap((l) => l.qs.map((q) => q.type)))].map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <small>英文合成语音 · 四个场景</small>
+                )}
+              </div>
+              <div className="pr-grid">
+                {list.map((l, i) => {
+                  const count = l.qs.filter((q) => !filter || q.type === filter).length
+                  const last = logs.find((log) => log.lessons?.[0] === l.id && (log.filter || '') === filter)
+                  return (
+                    count > 0 && (
+                      <button className="pr-lesson" key={l.id} onClick={() => start({ sets: [l], filter })}>
+                        <span className="pr-row">
+                          <span className="pr-tag">{l.topic}</span>
+                          <small>
+                            {last ? '上次 ' + last.score + ' / ' + last.total : '练习 0' + (i + 1)}
+                          </small>
+                        </span>
+                        <strong>{l.title}</strong>
+                        <span className="pr-row">
+                          <span>
+                            {filter || l.focus}　{count} 题
+                          </span>
+                          <span className="pr-arrow">
+                            <ChevronRight />
+                          </span>
+                        </span>
+                      </button>
+                    )
+                  )
+                })}
+              </div>
+              <div className="pr-row">
+                <small>站内内容为原创短练习，题材与数据均为模拟。</small>
+                <a
+                  target="_blank"
+                  rel="noreferrer"
+                  href="https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+                >
+                  更多官方样题 <ExternalLink />
+                </a>
+              </div>
+            </div>
+          </details>
         </>
       )}
       {!mock && <Daily {...p} />}
       {byType.size > 0 && (
         <section className="pr-panel">
-          <h3>近七天的答题表现</h3>
+          <h3>基础热身 · 近七天的答题表现</h3>
           <div className="pr-actions">
             {[...byType].map(([type, row]) => (
               <span className="pr-tag" key={type}>

@@ -1,0 +1,57 @@
+.da-check svg {
+  color: #177153;
+}
+.da-check strong {
+  color: #286854;
+}
+.da-audio audio {
+  width: 100%;
+}
+.da-audio .da-transcript {
+  display: grid;
+  gap: 8px;
+}
+.da-lines {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: min(52vh, 430px);
+  scroll-padding: 24px;
+  border: 1px solid var(--pr-line);
+  border-radius: 12px;
+}
+.da-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 14px;
+}
+.da-line + .da-line {
+  border-top: 1px solid var(--pr-line);
+}
+.da-line[data-picked='true'] {
+  box-shadow: inset 3px 0 var(--pr-blue);
+}
+.da-line[aria-current='true'] {
+  background: #eff6ff;
+}
+.da-line b {
+  color: var(--pr-blue);
+}
+.pr-root .da-line button.pr-small {
+  padding: 6px 9px;
+  font-variant-numeric: tabular-nums;
+}
+.pr-root .da-line p[lang='en'] {
+  font-family: Georgia, serif;
+}
+@media (max-width: 550px) {
+  .da-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+  }
+  .pr-root .da-line button {
+    justify-self: start;
+  }
+}

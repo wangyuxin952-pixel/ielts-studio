@@ -8,6 +8,7 @@ dist/
 # Personal study material and optional standalone bundle
 *.ielts
 *.mp3
+!public/drills/dl[1-8].mp3
 *.m4a
 *.pdf
 *个人版.html

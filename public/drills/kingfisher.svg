@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 538" width="730" height="538" role="img" aria-labelledby="title desc">
+<title id="title">Kingfisher Park visitor map</title>
+<desc id="desc">From the south gate a path runs north to H on the river. The lower crossroads leads west past B, south of the wall enclosing A, and east past C across a bridge to D. The upper crossroads leads west past F to E and east along a curve to G.</desc>
+<defs>
+ <pattern id="bricks" width="18" height="12" patternUnits="userSpaceOnUse"><rect width="18" height="12" fill="#c78661"/><path d="M0 0H18M0 6H18M4 0V6M13 6V12" stroke="#ffefe1"/></pattern>
+ <g id="tree" stroke="#81aa87" stroke-width="1.6" fill="#d2e6c6"><circle r="14"/><path d="M-4-7Q7-4 6 6" fill="none"/></g>
+ <g id="pin"><circle r="21" fill="#fff" stroke="#174368" stroke-width="2.8"/></g>
+ <path id="paths" d="M365 487V103 M79 386H666 M365 208H84V137 M365 208H553Q639 208 639 132 M92 386V342H148"/>
+</defs>
+<rect width="730" height="538" rx="12" fill="#fff"/>
+<g font-family="Arial, sans-serif" font-size="20" fill="#233e50">
+ <rect x="13" y="14" width="704" height="475" rx="14" fill="#f2f7ed" stroke="#90ad95" stroke-width="2"/>
+ <path d="M13 89Q182 66 341 77T717 68V24Q717 14 704 14H27Q13 14 13 28Z" fill="#c3e5f2" stroke="#5daccd"/>
+ <path d="M515 490Q492 430 533 380T539 248T504 80L529 80Q565 190 564 247T554 392T540 490" fill="#c3e5f2" stroke="#5daccd" stroke-width="1.5"/>
+ <g font-size="20" fill="#235a79" font-weight="600"><text x="307" y="51" text-anchor="middle" letter-spacing="5">RIVER</text><text x="531" y="164" transform="rotate(74 531 164)" text-anchor="middle">Stream</text></g>
+ <g stroke-linecap="round" stroke-linejoin="round" fill="none"><use href="#paths" stroke="#afaba0" stroke-width="26"/><use href="#paths" stroke="#fffaf0" stroke-width="22"/></g>
+ <rect x="343" y="55" width="44" height="52" rx="2" fill="#e8d1b1" stroke="#967450"/>
+ <path d="M48 116V66H116V116Z" fill="#dae3df" stroke="#788f91"/>
+ <path d="M51 75H113M51 84H113M51 93H113" stroke="#788f91" stroke-width="3"/>
+ <text x="128" y="115" font-size="17">Old steps</text>
+ <rect x="440" y="311" width="53" height="49" rx="5" fill="#f6d1ad" stroke="#ae7541"/>
+ <rect x="516" y="370" width="63" height="32" fill="#f6dfbe" stroke="#a87648" stroke-width="2"/>
+ <path d="M523 370V402M533 370V402M543 370V402M553 370V402M563 370V402M573 370V402" stroke="#b7875c" stroke-width="2"/>
+ <text x="557" y="436" font-size="18">Footbridge</text>
+ <path d="M49 366V250H263V366H116V353H250V263H62V353H70V366Z" fill="url(#bricks)" stroke="#93634b"/>
+ <text x="165" y="347" font-size="17">Brick wall</text>
+ <g>
+  <use href="#tree" x="90" y="293"/><use href="#tree" x="115" y="310"/><use href="#tree" x="223" y="288"/>
+  <use href="#tree" x="426" y="141"/><use href="#tree" x="458" y="166"/>
+  <use href="#tree" x="301" y="285"/><use href="#tree" x="313" y="318"/>
+  <use href="#tree" x="199" y="158"/><use href="#tree" x="166" y="170"/>
+  <use href="#tree" x="647" y="278"/><use href="#tree" x="683" y="274"/><use href="#tree" x="665" y="310"/>
+  <use href="#tree" x="256" y="453"/><use href="#tree" x="294" y="443"/>
+  <use href="#tree" x="416" y="449"/><use href="#tree" x="457" y="455"/>
+ </g>
+ <path d="M686 124L675 153L686 147L697 153Z" fill="#26455d"/><text x="686" y="117" font-weight="700" text-anchor="middle">N</text>
+ <text x="365" y="520" text-anchor="middle" font-weight="700">South gate</text>
+ <g font-size="23" font-weight="700" text-anchor="middle" fill="#173d65">
+  <g transform="translate(173 305)"><use href="#pin"/><text y="8">A</text></g>
+  <g transform="translate(126 421)"><use href="#pin"/><text y="8">B</text></g>
+  <g transform="translate(466 339)"><use href="#pin"/><text y="8">C</text></g>
+  <g transform="translate(667 386)"><use href="#pin"/><text y="8">D</text></g>
+  <g transform="translate(83 116)"><use href="#pin"/><text y="8">E</text></g>
+  <g transform="translate(291 160)"><use href="#pin"/><text y="8">F</text></g>
+  <g transform="translate(639 115)"><use href="#pin"/><text y="8">G</text></g>
+  <g transform="translate(365 85)"><use href="#pin"/><text y="8">H</text></g>
+ </g>
+</g>
+</svg>

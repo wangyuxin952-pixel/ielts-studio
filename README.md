@@ -13,6 +13,14 @@
 5. 在听读专项中选词加入个人词库，提交后查看原文依据、标记错因。在「我的积累」中管理笔记、重练错题。口语支持录音、回放、下载，写作支持计时、自动记住草稿和版本对照。「模拟考试」提供连续限时真题和 8 分钟原创短测，成绩仅用于自测。
 6. 学习中心展示当日、近 7 天及近 30 天的数据。学习时长按练习页实际在前台停留时间估算。词义卡以自评统计，其余练习按答案统计。隔日首次答对率只计算对应词初学之后、统计期内第一次再答的结果。
 
+## 分篇阅读与分节听力
+
+[阅读训练](https://wangyuxin952-pixel.github.io/ielts-studio/#reading) 有两套原创学术阅读，单篇限时 20 分钟，每套按 13、13、14 题分篇。[听力训练](https://wangyuxin952-pixel.github.io/ielts-studio/#listening) 有两套原创录音，每节 10 题。限时练习先预读 30 秒，再听一遍，最后预留 30 秒核对。以上是本站的分段训练安排。交卷后可标记错因、查看依据、复听、听写和跟读。自由练习与题型专项不计入限时首答正确率。
+
+推荐会优先显示未完成的作答和到期错题，再参考过去 14 天内至少 5 道限时首答的表现选择未做材料。导入个人题册和判分资料后，完整的学术阅读分篇可参与推荐。听力还需在对应试卷的「分节设置」确认 4 条音轨的顺序或手动标注起止时间。完整套题默认留给模考，可在「真题来源与模考留卷」修改。原有短题和 B2 拓展仍在日常训练页下方。
+
+原创脚本的合成录音随离线版提供。在线版首次进入准备页时下载单节录音，浏览器允许时在本机缓存。英美语音使用 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)，澳式语音使用 [en_AU-librivox-medium](https://huggingface.co/DataCraftsmanAustralia/piper-en_AU-librivox-medium)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)），在 en_GB-jenny_dioco-medium 基础上微调。基础数据集由 [Jenny (Dioco)](https://github.com/dioco-group/jenny-tts-dataset) 提供，澳式训练录音来自 LibriVox 志愿者的公有领域朗读。录音经合成、变速和分句处理，未使用或附带剑桥原版录音。
+
 ## 真题训练
 
 进入 [口语](https://wangyuxin952-pixel.github.io/ielts-studio/#speaking/papers)、[学术阅读](https://wangyuxin952-pixel.github.io/ielts-studio/#reading/papers) 或 [学术写作](https://wangyuxin952-pixel.github.io/ielts-studio/#writing/papers) 下的「真题训练」。先选一道题，打开「本题资料」里的官方链接，下载原始 PDF，再导入本机。也可在「本机资料库」一次选中多份官方文件。原题、图片与答案页从本地文件读取，网站仅提供索引和工具。资料清单见 [src/papers.ts](src/papers.ts)。
@@ -58,7 +66,7 @@
 
 ## 本机使用和迁移
 
-配套的 IELTS-Studio.html 已将程序、插画、释义和题库放入同一个文件中。用新版 Chrome 整页打开，允许保存网站数据。录音需麦克风权限，语音合成依赖设备的英语语音包。从官方来源获取资料时需要联网。
+配套的 IELTS-Studio.html 已将程序、插画、释义和题库放入同一个文件中。用新版 Chrome 整页打开，允许保存网站数据。录音需麦克风权限，单词发音和基础热身依赖设备的英语语音包。从官方来源获取资料时需要联网。
 
 访客记录保存在当前浏览器。清理浏览器、移动文件或更换浏览器前，从「个人设置 → 导出 JSON」保存学习记录。PDF、判分资料、页面标记与精读笔记、听力片段和口语转写等本机资料不随学习记录迁移，请另行保留原件。在新浏览器选择「恢复备份」合并。录音只在本地保存或随备份手动迁移。备份含个人笔记和录音，请勿上传到代码仓库。CSV 仅导出个人词汇，不含进度。
 

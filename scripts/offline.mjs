@@ -11,6 +11,12 @@ const dict = Object.fromEntries(
     .filter((f) => f.endsWith('.json'))
     .map((f) => [f.slice(0, -5), gzipSync(read(join('dist/dict', f)), { level: 9 }).toString('base64')])
 )
+const drills = Object.fromEntries(
+  readdirSync('dist/drills').map((name) => {
+    const mime = name.endsWith('.mp3') ? 'audio/mpeg' : 'image/svg+xml'
+    return [name, 'data:' + mime + ';base64,' + read(join('dist/drills', name)).toString('base64')]
+  })
+)
 let html = read('dist/index.html', 'utf8')
 const asset = (ext) =>
   read(
@@ -28,6 +34,8 @@ html = html.replace(
   () =>
     '<script>window.__PAPER_WORKER__=' +
     JSON.stringify(read('node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs').toString('base64')) +
+    ';window.__DAILY_FILES__=' +
+    JSON.stringify(drills) +
     ';window.__DICT__=' +
     JSON.stringify(dict) +
     '</script><script type="module">' +

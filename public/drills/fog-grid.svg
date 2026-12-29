@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 435" width="680" height="435" role="img" aria-labelledby="title desc">
+<title id="title">Water collection system at El Arenillo</title>
+<desc id="desc">Wind blows through two layers marked 6. Water is caught at 7 and flows through a box containing 8 to a covered vessel marked 9. Lines from the base lead to the seedlings.</desc>
+<defs>
+ <pattern id="net" width="11" height="11" patternUnits="userSpaceOnUse"><path d="M0 0H11V11H0Z" fill="#e7f4f7" stroke="#688da0" stroke-width="1"/></pattern>
+ <pattern id="fill" width="24" height="18" patternUnits="userSpaceOnUse"><path d="M0 5L5 0 12 3 10 9 4 10ZM13 10L21 7 24 14 17 18 11 15Z" stroke="#987054" fill="#f2dfc3"/></pattern>
+ <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#25435c"/></marker>
+ <g id="plant" stroke="#3a7a64" fill="#b1dec9" stroke-width="2"><path d="M0 0V-33M0-13Q-16-11-18-30Q-1-31 0-13ZM0-22Q2-43 18-43Q17-25 0-22Z"/></g>
+</defs>
+<rect width="680" height="435" fill="white"/>
+<g font-family="Arial,sans-serif" fill="#25435c" font-size="19">
+<text x="25" y="28" font-weight="bold">Water collection system</text>
+<g stroke="#25435c" stroke-width="2">
+ <path d="M14 240H210L316 339H420L531 409H667" fill="none"/>
+ <path d="M82 47V239M263 47V288" stroke-width="7"/>
+ <rect x="84" y="51" width="177" height="119" fill="url(#net)"/>
+ <rect x="94" y="58" width="178" height="119" fill="url(#net)" opacity=".55"/>
+ <path d="M73 184L276 194 269 210 83 201Z" fill="#b9e5f2"/>
+ <path d="M269 202H289V231H330V245M362 309H399V340H440M505 378H530V403H657" stroke="#548798" stroke-width="8" fill="none"/>
+ <rect x="313" y="245" width="66" height="64" rx="3" fill="url(#fill)"/>
+ <rect x="434" y="301" width="77" height="81" rx="4" fill="white"/>
+ <path d="M435 343H510V381H435Z" fill="#c5edff" stroke="none"/>
+ <path d="M430 301L447 288H499L516 301Z" fill="#90abba"/>
+ <path d="M15 102H112M15 128H112M15 154H112" marker-end="url(#arrow)"/>
+</g>
+<text x="12" y="83">Wind</text>
+<use href="#plant" x="565" y="406"/><use href="#plant" x="604" y="406"/><use href="#plant" x="643" y="406"/>
+<text x="545" y="340">Seedlings</text>
+<g stroke="#25435c" marker-end="url(#arrow)" stroke-width="2" fill="none">
+ <path d="M350 76H229"/><path d="M350 159H311L234 200"/><path d="M413 219L353 276"/><path d="M558 266L482 329"/>
+</g>
+<g font-weight="bold" font-size="22">
+ <text x="360" y="81">6 _______</text><text x="360" y="165">7 _______</text><text x="417" y="218">8 _______</text><text x="555" y="257">9 _______</text>
+</g>
+</g>
+</svg>

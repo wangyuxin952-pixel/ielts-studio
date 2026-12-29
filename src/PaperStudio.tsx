@@ -15,6 +15,9 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
+import { unitFor, drills as originals } from './dailyBank'
+import { DailySetup } from './DailyHub'
+import { DailySession } from './DailySession'
 import PaperOral from './PaperOral'
 import PaperReading from './PaperReading'
 import { detectPdf, importPdf, removePdf, hasPdf, importPack, fetchOfficial } from './pdfFiles'
@@ -318,22 +321,27 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     return () => window.removeEventListener('hashchange', change)
   }, [])
   const [, view, item, mode] = route.split('/')
-  const tab = view === 'papers' || view === 'history' ? view : ''
+  const tab = view === 'papers' || view === 'history' || view === 'daily' ? view : ''
   const go = (path: string) => {
     location.hash = kind + (path ? '/' + path : '')
   }
   const open = (a: PaperAttempt) => go('papers/try-' + a.id)
   const setup = (paper: Paper) => go('papers/start-' + paper.id)
   const catalog = papers.filter((paper) => paper.kind === kind)
-  const findPaper = (id: string) => catalog.find((item) => item.id === id)
+  const findPaper = (id: string) =>
+    catalog.find((item) => item.id === id) || originals.find((x) => x.kind === kind && x.id === id)
   const records = attemptsOf(p.data).filter((a) => findPaper(a.paperId))
   const attempt = records.find((a) => item === 'try-' + a.id)
-  const raw = attempt ? findPaper(attempt.paperId) : catalog.find((paper) => item === 'start-' + paper.id)
+  const raw = attempt
+    ? findPaper(attempt.paperId)
+    : item?.startsWith('start-')
+      ? findPaper(item.slice(6))
+      : undefined
   const [sound, setSound] = useState('')
   useEffect(() => setSound(''), [item])
   const chosen = useMemo(() => (attempt && raw ? attemptPaper(raw, attempt) : raw), [raw, attempt?.id])
   const current = (paper: Paper) =>
-    records.find((a) => !a.retry && !a.examId && a.paperId === paper.id && !a.done)
+    records.find((a) => !a.retry && !a.examId && !a.section && a.paperId === paper.id && !a.done)
   const favorite = (paper: Paper) => !!p.data[favKey(paper.id)]
   const action = (paper: Paper) => {
     const pending = current(paper)
@@ -341,7 +349,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     else setup(paper)
   }
   const history = (paper: Paper) =>
-    records.filter((a) => !a.retry && !a.examId && a.paperId === paper.id && !!a.done)
+    records.filter((a) => !a.retry && !a.examId && !a.section && a.paperId === paper.id && !!a.done)
   const book = isBook(item) ? item : ''
   const classified = !!indexedBook(book) && kind === 'reading'
   const modes = [
@@ -367,7 +375,10 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
   const collection = visible.filter((paper) => {
     if (!classified && filter && paper.group !== filter) return false
     if (!book && source && paper.source !== source) return false
-    if (status === '未开始' && records.some((a) => !a.retry && !a.examId && a.paperId === paper.id))
+    if (
+      status === '未开始' &&
+      records.some((a) => !a.retry && !a.examId && !a.section && a.paperId === paper.id)
+    )
       return false
     if (status === '进行中' && !current(paper)) return false
     if (status === '已完成' && !history(paper).length) return false
@@ -402,6 +413,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     setSkill('')
   }
   function backTo(paper: Paper) {
+    if (unitFor(paper.id) || attempt?.daily) return go('')
     const sub = paper.group === '分篇练习' ? '/passages' : paper.group === '题型专项' ? '/skills' : ''
     go(isBook(paper.doc) ? 'papers/' + paper.doc + sub : 'papers')
   }
@@ -475,6 +487,20 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
       </article>
     )
   }
+  function restart(a: PaperAttempt, paper: Paper) {
+    if (a.section) return go('daily/start-' + paper.id + '/p' + a.section)
+    const u = unitFor(paper.id)
+    if (u) {
+      let at = 1
+      const group = u.groups.findIndex((g) => {
+        const matches = a.questionIds?.[0] === at && a.questionIds.length === g.qs.length
+        at += g.qs.length
+        return matches
+      })
+      return go('daily/start-' + paper.id + (group >= 0 && u.groups.length > 1 ? '/g' + group : ''))
+    }
+    action(paper)
+  }
   function entry(a: PaperAttempt) {
     const paper = findPaper(a.paperId)!
     const errors = a.wrong || []
@@ -487,7 +513,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             {result(a)}
           </small>
           <h3>
-            {paper.group} · {paper.title}
+            {a.section ? '分节练习 · Part ' + a.section : paper.group} · {paper.title}
           </h3>
           {!!errors.length && <p>错题 {errors.map((n) => 'Q' + n).join('、')}</p>}
         </div>
@@ -496,7 +522,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             <a href="#notes/wrong">错题本</a>
           ) : (
             a.done && (
-              <button className="pr-small" onClick={() => action(paper)}>
+              <button className="pr-small" onClick={() => restart(a, paper)}>
                 {current(paper) ? '继续新一轮' : '再练一次'}
               </button>
             )
@@ -522,7 +548,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
     }
     return (
       <div className="ps-stack" key={a.id}>
-        <div className="pr-row ps-session">
+        <div className={'pr-row ps-session' + (unitFor(paper.id) ? ' dh-head' : '')}>
           <div className="pr-actions">
             <button className="ps-flat" onClick={() => backTo(paper)}>
               <ArrowLeft />
@@ -531,7 +557,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
             <b>
               {paper.group} · {paper.title}
             </b>
-            <Fav p={p} paper={paper} />
+            {!unitFor(paper.id) && <Fav p={p} paper={paper} />}
           </div>
           <div className="pr-actions">
             {a.done ? (
@@ -542,19 +568,32 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
                 {a.retry ? (
                   <a href="#notes/wrong">返回错题本</a>
                 ) : (
-                  <button className="pr-small" onClick={() => action(paper)}>
+                  <button className="pr-small" onClick={() => restart(a, paper)}>
                     {current(paper) ? '继续新一轮' : '再练一次'}
                   </button>
                 )}
               </>
             ) : a.deadline ? (
-              <Countdown deadline={a.deadline} />
+              unitFor(paper.id) ? (
+                <small>离开后继续计时</small>
+              ) : (
+                <Countdown deadline={a.deadline} />
+              )
             ) : (
               <small>自动保存</small>
             )}
           </div>
         </div>
-        {kind === 'reading' || kind === 'listening' ? <PaperReading {...props} /> : <PaperOral {...props} />}
+        {unitFor(paper.id) ? (
+          <DailySession
+            {...props}
+            timer={!a.done && a.deadline ? <Countdown deadline={a.deadline} /> : null}
+          />
+        ) : kind === 'reading' || kind === 'listening' ? (
+          <PaperReading {...props} />
+        ) : (
+          <PaperOral {...props} />
+        )}
       </div>
     )
   }
@@ -600,6 +639,7 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
         <Materials owner={p.userKey} items={docsNeeded} files={files} expand />
         {!pending && kind === 'listening' && (
           <SoundCheck
+            showParts={isBook(paper.doc)}
             key={paper.id}
             owner={p.userKey}
             paper={paper}
@@ -916,11 +956,21 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
   return (
     <>
       <nav className="ps-nav" aria-label="训练方式">
-        <button aria-current={!tab ? 'page' : undefined} onClick={() => go('')}>
+        <button
+          aria-current={
+            !tab || tab === 'daily' || attempt?.daily || unitFor(attempt?.paperId || '') ? 'page' : undefined
+          }
+          onClick={() => go('')}
+        >
           <BookOpen />
           日常训练
         </button>
-        <button aria-current={tab === 'papers' ? 'page' : undefined} onClick={() => go('papers')}>
+        <button
+          aria-current={
+            tab === 'papers' && !attempt?.daily && !unitFor(attempt?.paperId || '') ? 'page' : undefined
+          }
+          onClick={() => go('papers')}
+        >
           <Layers />
           真题训练
         </button>
@@ -929,18 +979,21 @@ export default function PaperStudio({ p, kind, children, changePractice }: Props
           我的练习
         </button>
       </nav>
-      {kind === 'reading' && <div style={{ display: tab ? 'none' : 'contents' }}>{children}</div>}
-      {!tab
-        ? kind === 'reading'
-          ? null
-          : children
-        : tab === 'history'
-          ? activity()
-          : chosen
-            ? attempt
-              ? session(chosen, attempt)
-              : prepare(chosen)
-            : library()}
+      {!tab ? (
+        children
+      ) : tab === 'history' ? (
+        activity()
+      ) : chosen ? (
+        attempt ? (
+          session(chosen, attempt)
+        ) : unitFor(chosen.id) || (view === 'daily' && isBook(chosen.doc) && chosen.kind === 'listening') ? (
+          <DailySetup key={item + mode} p={p} paper={chosen} mode={mode} />
+        ) : (
+          prepare(chosen)
+        )
+      ) : (
+        library()
+      )}
     </>
   )
 }

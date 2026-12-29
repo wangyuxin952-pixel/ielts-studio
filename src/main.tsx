@@ -540,7 +540,7 @@ function Studio({ user, label, failed }: { user: string; label: string; failed: 
               onSnapshot={(raw) => save({ ['session' + config.library]: raw })}
             />
           ) : page === 'home' ? (
-            <Dashboard p={p} go={go} edit={() => edit(true)} />
+            <Dashboard owner={user} p={p} go={go} edit={() => edit(true)} />
           ) : page === 'stats' ? (
             <Statistics p={p} go={go} edit={() => edit(true)} />
           ) : page === 'words' ? (

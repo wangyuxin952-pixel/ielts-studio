@@ -18,7 +18,7 @@ export type Phrase = {
   voice?: Blob
 }
 
-function access<T>(write: boolean, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+export function access<T>(write: boolean, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('ielts-studio-paper-audio', 1)
     request.onupgradeneeded = () => request.result.createObjectStore('tracks')
@@ -43,8 +43,12 @@ export const localAudio = async (key: AudioKey): Promise<File[]> =>
   (await access(false, (store) => store.get(key))) || []
 
 export async function replaceAudio(key: AudioKey, files: File[]) {
-  if (files.length) await access(true, (store) => store.put(files, key))
-  else await access(true, (store) => store.delete(key))
+  // Invalidate all section boundaries atomically, even for an identically named replacement.
+  await access(true, (store) => {
+    if (files.length) store.put(files, key)
+    else store.delete(key)
+    return store.put({ revision: Date.now() + '-' + Math.random(), parts: {} }, [...key, 'sections'])
+  })
 }
 
 // A longer key separates notes from the file list without upgrading the database.
@@ -62,18 +66,19 @@ export const stamp = (value: number, precise = false) =>
   (precise ? '.' + (Math.floor(value * 10) % 10) : '')
 
 // Test the browser decoder, not just the file extension. No playback or upload.
-export function verifyTrack(file: File): Promise<void> {
+export function verifyTrack(file: File, requireDuration = false): Promise<number> {
   return new Promise((resolve, reject) => {
     const player = new Audio()
     const src = URL.createObjectURL(file)
     const timeout = window.setTimeout(() => finish(false), 12000)
     function finish(valid: boolean) {
+      const duration = player.duration
       window.clearTimeout(timeout)
       player.oncanplay = player.onerror = null
       player.removeAttribute('src')
       player.load()
       URL.revokeObjectURL(src)
-      if (valid) resolve()
+      if (valid && (!requireDuration || (Number.isFinite(duration) && duration > 0))) resolve(duration)
       else reject(new Error('无法播放“' + file.name + '”，请检查文件或改用 MP3、M4A。'))
     }
     player.preload = 'auto'

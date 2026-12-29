@@ -1,3 +1,4 @@
+import { drills, unitFor, gradeDaily, entries } from './dailyBank.ts'
 import { book9 } from './cambridge9.ts'
 import { book10 } from './cambridge10.ts'
 import { book8 } from './cambridge8.ts'
@@ -87,7 +88,7 @@ export type Paper = {
   kind: Skill
   group: string
   topic: string
-  source: '退役真题' | '官方样题' | '剑桥套题'
+  source: '退役真题' | '官方样题' | '剑桥套题' | '原创仿真题'
   minutes?: number
   pages?: number[]
   answerPages?: number[]
@@ -108,6 +109,9 @@ export type PaperAttempt = Results & {
   paperId: string
   questionIds?: number[]
   retry?: boolean
+  section?: number
+  daily?: boolean
+  interrupted?: boolean
   examId?: string
   done?: number
   mode: 'study' | 'timed'
@@ -398,6 +402,7 @@ export const materials = (paper: Paper) =>
       : paper.doc === 'rtext'
         ? ['rtext', 'rquestions', 'rkey']
         : [paper.doc]
+export const allPapers = [...papers, ...drills]
 export const attemptKey = (id: string) => 'paperAttempt:' + id
 export const favKey = (id: string) => 'paperFav:' + id
 
@@ -418,7 +423,7 @@ export function updateAttempt(
 ): PracticeData {
   const key = attemptKey(id)
   const prev: PaperAttempt = data[key]
-  const paper = papers.find((x) => x.id === prev?.paperId)
+  const paper = allPapers.find((x) => x.id === prev?.paperId)
   if (!prev || !paper || (finish && prev.done)) return {}
   const expired = !prev.done && prev.deadline && prev.deadline <= now
   const done = prev.done || (expired ? prev.deadline : finish ? now : undefined)
@@ -428,11 +433,28 @@ export function updateAttempt(
     done,
     values: expired ? prev.values : { ...prev.values, ...values },
   }
+  const unit = unitFor(paper.id)
+  if (unit && done && !prev.done) {
+    const graded = gradeDaily(
+      unit,
+      prev.questionIds || entries(unit).map((e) => e.n),
+      next.values.answers || {}
+    )
+    if (graded) {
+      const { marks, groups, over, ...result } = graded
+      Object.assign(next, result)
+      next.values = { ...next.values, marks, groups, over }
+    }
+  }
+  if (next.values.audioInterrupted) next.interrupted = true
   const patch: PracticeData = { [key]: next }
   if (done && !prev.examId && (!prev.done || prev.score !== next.score || prev.total !== next.total)) {
     const log = {
       paperAttemptId: id,
-      title: (prev.retry ? '错题重练' : prev.examId ? '连续模考' : paper.group) + ' · ' + paper.title,
+      title:
+        (prev.retry ? '错题重练' : prev.section ? '分节练习 · Part ' + prev.section : paper.group) +
+        ' · ' +
+        paper.title,
       kind: paper.kind,
       at: done,
       elapsed: Math.max(0, Math.round((done - prev.started) / 1000)),

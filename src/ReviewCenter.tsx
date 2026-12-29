@@ -39,8 +39,10 @@ export default function ReviewCenter({
   query: string
   children: (x: Mistake) => ReactNode
 }) {
-  const [status, setStatus] = useState(location.hash.endsWith('/due') ? '今日待练' : '未掌握'),
-    [kind, setKind] = useState(''),
+  const [status, setStatus] = useState(location.hash.includes('/wrong/due') ? '今日待练' : '未掌握'),
+    [kind, setKind] = useState(
+      location.hash.includes('/due/reading') ? '阅读' : location.hash.includes('/due/listening') ? '听力' : ''
+    ),
     [book, setBook] = useState(''),
     [paper, setPaper] = useState(''),
     [type, setType] = useState(''),
@@ -90,6 +92,14 @@ export default function ReviewCenter({
       started: Date.now(),
       paperId: paper.id,
       questionIds: ids,
+      section:
+        paper.kind === 'listening' &&
+        isBook(paper.doc) &&
+        ids.every((n) => Math.ceil(n / 10) === Math.ceil(ids[0] / 10)) &&
+        item.attempt &&
+        p.data[attemptKey(item.attempt)]?.section
+          ? Math.ceil(ids[0] / 10)
+          : undefined,
       retry: true,
       mode: 'study',
       values: {},
@@ -99,7 +109,7 @@ export default function ReviewCenter({
   }
   const firstPaper = list.find((x) => x.paper && retryIds([x]).length)
   const batch = firstPaper ? list.filter((x) => x.root === firstPaper.root && retryIds([x]).length) : []
-  const focus = location.hash.endsWith('/due') ? batch.slice(0, 5) : batch
+  const focus = location.hash.includes('/wrong/due') ? batch.slice(0, 5) : batch
   return (
     <section className="rv-center">
       <div className="rv-switch">

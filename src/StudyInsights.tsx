@@ -114,8 +114,9 @@ function rate(n: number, total: number) {
     : '暂无记录'
 }
 export function StudyInsights({ s }: { s: State }) {
-  const rows = observations(s.practice),
-    errors = mistakes(rows),
+  const all = observations(s.practice),
+    rows = all.filter((x) => x.mode === 'standard'),
+    errors = mistakes(all),
     today = day()
   const now = weekStats(s, rows),
     last = weekStats(s, rows, offset(-7), offset(-13))
@@ -123,6 +124,9 @@ export function StudyInsights({ s }: { s: State }) {
     rows.filter((x) => day(x.at) >= offset(-6)),
     s.plan
   )[0]
+  const repeat = all.filter(
+    (r) => day(r.at) >= offset(-6) && !r.first && ['retry', 'standard'].includes(r.mode)
+  )
   const due = errors.filter((x) => !x.mastered && x.due <= today).length
   return (
     <section className="panel rv-report">
@@ -147,11 +151,54 @@ export function StudyInsights({ s }: { s: State }) {
           )
         })}
       </div>
-      <p>听读按首次已核对题目统计，口语和写作按提交次数统计。未核对与扫描缺页题不计入正确率。</p>
+      <p>听读只统计限时、未借助提示的首次作答。口语和写作按提交次数统计。跨模式做过的原题不再计入首答。</p>
+      <details className="rv-details">
+        <summary>查看分来源与辅助练习 · 近 7 天</summary>
+        <div className="rv-metrics">
+          {(['reading', 'listening'] as const).map((kind) => {
+            const rows = all.filter((x) => x.kind === kind && day(x.at) >= offset(-6))
+            return (
+              <section key={kind}>
+                <h3>{kindLabel[kind]}</h3>
+                <table>
+                  <tbody>
+                    {[
+                      '原创限时首答',
+                      '剑桥限时首答',
+                      '官方限时首答',
+                      '自由与辅助',
+                      '基础热身',
+                      '重做与巩固',
+                    ].map((label, index) => {
+                      const picked = rows.filter(
+                        (r) =>
+                          [
+                            r.mode === 'standard' && r.first && r.paper?.doc === 'original',
+                            r.mode === 'standard' && r.first && r.paper?.source === '剑桥套题',
+                            r.mode === 'standard' && r.first && r.paper?.source === '官方样题',
+                            r.mode === 'assisted',
+                            r.mode === 'warmup',
+                            r.mode === 'retry' || (r.mode === 'standard' && !r.first),
+                          ][index]
+                      )
+                      return (
+                        <tr key={label}>
+                          <td>{label}</td>
+                          <td>{rate(picked.filter((r) => r.correct).length, picked.length)}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </section>
+            )
+          })}
+        </div>
+      </details>
       <div className="rv-recap">
         <div>
           <span>近 7 天重做</span>
-          <b>{rate(now.hits, now.repeat)}</b>
+          <b>{rate(repeat.filter((r) => r.correct).length, repeat.length)}</b>
         </div>
         <div>
           <span>到期错题</span>
@@ -185,10 +232,13 @@ export function StudyInsights({ s }: { s: State }) {
         {now.ranking[0] && '复盘时重点检查「' + now.ranking[0][0] + '」。'}
       </div>
       <details className="rv-details" open>
-        <summary>分项表现 · 全部记录</summary>
+        <summary>分项表现 · 限时与重练</summary>
         <div className="rv-metrics">
           {(['reading', 'listening'] as const).map((kind) => {
-            const entries = breakdown(rows, kind)
+            const entries = breakdown(
+              all.filter((x) => x.mode === 'standard' || x.mode === 'retry'),
+              kind
+            )
             return (
               <section key={kind}>
                 <h3>{kind === 'reading' ? '阅读题型' : '听力分节与日常题型'}</h3>
@@ -221,7 +271,7 @@ export function StudyInsights({ s }: { s: State }) {
       </details>
       <details className="rv-details">
         <summary>剑桥真题进度 · 按原题去重</summary>
-        {bookProgress(rows).map(({ doc, total, graded, count, complete }) => (
+        {bookProgress(all).map(({ doc, total, graded, count, complete }) => (
           <div className="rv-progress" key={doc}>
             <a href={'#reading/papers/' + doc}>剑桥 {doc.slice(1)}</a>
             <progress value={graded} max={total} />

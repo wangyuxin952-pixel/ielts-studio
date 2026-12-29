@@ -11,15 +11,21 @@ import {
   type AudioKey,
   type Phrase,
 } from './listeningLocal'
+import { PartEditor } from './PartEditor'
+import { TimedPart } from './TimedPart'
+import { readConfig, validSlice, identity, type Slice } from './partAudio'
 import { PhraseReview } from './PhraseReview'
 import './paperAudio.css'
 
 type AudioProps = Pick<PaperProps, 'p' | 'paper' | 'attempt' | 'patch'>
 type CheckProps = { owner: string; paper: Paper; onReady: (ready: boolean) => void }
-type SourceProps = { scope: AudioKey; paper: Paper } & (
-  | { session: AudioProps; onReady?: never }
-  | { session?: never; onReady: CheckProps['onReady'] }
-)
+type SourceProps = {
+  scope: AudioKey
+  paper: Paper
+  showParts?: boolean
+  target?: number
+  onPartReady?: (seconds: number) => void
+} & ({ session: AudioProps; onReady?: never } | { session?: never; onReady: CheckProps['onReady'] })
 
 export async function audioCount(owner: string, paper: Paper): Promise<number> {
   if (paper.kind !== 'listening') return 0
@@ -28,9 +34,37 @@ export async function audioCount(owner: string, paper: Paper): Promise<number> {
   return (await paperFile(owner, paper.doc))?.audio?.[paper.id]?.size ? 1 : 0
 }
 
-export function SoundCheck({ owner, paper, onReady }: CheckProps) {
+export function SoundCheck({ owner, paper, onReady, showParts }: CheckProps & { showParts?: boolean }) {
   const scope = audioScope(owner, paper.id)
-  return <AudioSource paper={paper} scope={scope} onReady={onReady} key={JSON.stringify(scope)} />
+  return (
+    <AudioSource
+      paper={paper}
+      scope={scope}
+      onReady={onReady}
+      showParts={showParts}
+      key={JSON.stringify(scope)}
+    />
+  )
+}
+
+const ignoreReady = () => {}
+export function PartCheck({
+  owner,
+  paper,
+  section,
+  onReady,
+}: Omit<CheckProps, 'onReady'> & { section: number; onReady: (seconds: number) => void }) {
+  const scope = audioScope(owner, paper.id)
+  return (
+    <AudioSource
+      key={JSON.stringify([...scope, section])}
+      paper={paper}
+      scope={scope}
+      target={section}
+      onReady={ignoreReady}
+      onPartReady={onReady}
+    />
+  )
 }
 
 export default function PaperAudio(props: AudioProps) {
@@ -45,7 +79,10 @@ export default function PaperAudio(props: AudioProps) {
   )
 }
 
-function AudioSource({ scope, session, onReady, paper }: SourceProps) {
+function AudioSource({ scope, session, onReady, paper, showParts, target, onPartReady }: SourceProps) {
+  const [configuring, configure] = useState(false)
+  const partReady = useRef(onPartReady)
+  partReady.current = onPartReady
   const owner = scope[1]
   const timed = session?.attempt.mode === 'timed' && !session.attempt.done
   const url = paper.audioUrl?.startsWith('https://') ? paper.audioUrl : undefined
@@ -62,6 +99,7 @@ function AudioSource({ scope, session, onReady, paper }: SourceProps) {
     async function load() {
       const current = ++revision
       checked.current?.(false)
+      partReady.current?.(0)
       pending(true)
       block(false)
       try {
@@ -78,7 +116,7 @@ function AudioSource({ scope, session, onReady, paper }: SourceProps) {
         setAttachment(blob)
         // Old imports predate decoder checks. Verify every additional track
         // before offering the first track for an actual playback test.
-        if (checked.current) {
+        if (checked.current && !target) {
           for (const file of items.slice(1)) {
             if (current !== revision) return
             await verifyTrack(file)
@@ -103,6 +141,7 @@ function AudioSource({ scope, session, onReady, paper }: SourceProps) {
     return () => {
       revision++
       checked.current?.(false)
+      partReady.current?.(0)
       window.removeEventListener('paperfiles', changed)
     }
   }, [owner, paper.doc, paper.id, url])
@@ -113,13 +152,14 @@ function AudioSource({ scope, session, onReady, paper }: SourceProps) {
       files.length &&
       !confirm(
         list.length
-          ? '用新选择的文件替换本套已导入的全部音频？'
+          ? '替换本套全部录音并清除分节设置？作答记录会保留。'
           : '从当前浏览器移除这套录音？原文件和作答记录会保留。'
       )
     )
       return
     list.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }))
     checked.current?.(false)
+    partReady.current?.(0)
     warn('')
     pending(true)
     try {
@@ -218,14 +258,33 @@ function AudioSource({ scope, session, onReady, paper }: SourceProps) {
         <small role="status">正在检查录音…</small>
       ) : blocked ? (
         <p>请更换或移除当前录音，再重新试听。</p>
-      ) : !files.length && !url ? (
+      ) : !files.length && (!url || !!target || !!session?.attempt.section) ? (
         <p>
           {timed
             ? '本机缺少本套录音，请回到考前试听检查录音。'
             : '请导入本套试卷的整段录音，或一次选择多段录音。'}
         </p>
+      ) : target ? (
+        <PartEditor scope={scope} files={files} paper={paper} target={target} onReady={onPartReady} />
       ) : onReady ? (
-        <Preview files={files} url={url} attachment={attachment} onReady={onReady} />
+        <>
+          <Preview files={files} url={url} attachment={attachment} onReady={onReady} />
+          {showParts && files.length > 0 && (
+            <>
+              <button
+                className="pr-small pa-editor-toggle"
+                aria-expanded={configuring}
+                type="button"
+                onClick={() => configure(!configuring)}
+              >
+                {configuring ? '收起分节设置' : '分节设置 · 按 Part 练习'}
+              </button>
+              {configuring && <PartEditor scope={scope} files={files} paper={paper} />}
+            </>
+          )}
+        </>
+      ) : session.attempt.section ? (
+        <PartSession {...session} files={files} scope={scope} key={timed ? 'timed' : 'study'} />
       ) : (
         <Player
           {...session}
@@ -350,6 +409,65 @@ function Preview({
   )
 }
 
+function PartSession(props: AudioProps & { scope: AudioKey; files: File[] }) {
+  const { files, scope, attempt } = props
+  const [slice, range] = useState<Slice | null>()
+  const [revision, refresh] = useState(0)
+  const part = attempt.section!
+  const timed = attempt.mode === 'timed' && !attempt.done
+  useEffect(() => {
+    let active = true
+    range(undefined)
+    async function check() {
+      const current = await readConfig(scope, files)
+      const s = current.parts[part]
+      if (!s || !files[s.track]) return null
+      const lengths = files.map(() => 0)
+      lengths[s.track] = await verifyTrack(files[s.track], true)
+      return validSlice(s, lengths) ? s : null
+    }
+    void check()
+      .catch(() => null)
+      .then((s) => {
+        if (active) range(s)
+      })
+    return () => {
+      active = false
+    }
+  }, [files, scope[0], scope[1], scope[2], part, revision])
+  useEffect(() => {
+    if (timed && slice === null && !attempt.interrupted) props.patch({ audioInterrupted: true })
+  }, [timed, slice, attempt.interrupted])
+  if (slice === undefined) return <small>正在检查分节录音…</small>
+  if (!slice)
+    return timed ? (
+      <p role="alert" className="pa-alert">
+        本机没有可用的 Part {part} 录音，请回到本卷分节设置核对录音范围。
+      </p>
+    ) : (
+      <PartEditor
+        paper={props.paper}
+        files={files}
+        scope={scope}
+        target={part}
+        onReady={(seconds) => {
+          if (seconds) refresh((v) => v + 1)
+        }}
+      />
+    )
+  if (timed)
+    return (
+      <TimedPart
+        attempt={attempt}
+        file={files[slice.track]}
+        slice={slice}
+        patch={props.patch}
+        scope={scope}
+      />
+    )
+  return <Player {...props} segment={slice} checkpoint={'ielts-listening:' + JSON.stringify(scope)} />
+}
+
 // Only the numeric position of the most recent timed run is checkpointed locally.
 function savedPosition(key: string, id: string, track: number) {
   try {
@@ -370,10 +488,20 @@ function Player({
   checkpoint,
   scope,
   paper,
-}: AudioProps & { scope: AudioKey; files: File[]; url?: string; attachment?: Blob; checkpoint: string }) {
+  segment,
+}: AudioProps & {
+  scope: AudioKey
+  files: File[]
+  url?: string
+  attachment?: Blob
+  checkpoint: string
+  segment?: Slice
+}) {
+  const origin = segment?.start ?? 0
   const timed = attempt.mode === 'timed' && !attempt.done
   const played = timed && !!attempt.values.listenPlayed
   const [track, setTrack] = useState(() => {
+    if (segment) return segment.track
     const index = attempt.values.listenTrack
     return timed && Number.isInteger(index) && index >= 0 && index < files.length ? index : 0
   })
@@ -391,9 +519,13 @@ function Player({
   const file = files[track]
   const [online, fallback] = useState(false)
   const blob = file || (!online && attachment)
-  const source = files.length ? JSON.stringify(files.map((f) => [f.name, f.size, f.lastModified])) : url || ''
+  const source = files.length ? identity(files) : url || ''
   function replay(item: Phrase) {
     if (timed || !audio.current || item.source !== source) return
+    if (segment && (item.track !== track || item.start < segment.start || item.end > segment.end + 0.001)) {
+      p.notify('请到整卷复盘播放其他时段的片段。')
+      return
+    }
     if (item.track !== track) {
       pendingClip.current = item
       advance.current = true
@@ -422,7 +554,7 @@ function Player({
     setError(false)
     setDuration(0)
     setSeconds(Math.floor(resume.current))
-    setA(pendingClip.current?.start ?? 0)
+    setA(pendingClip.current?.start ?? origin)
     setB(pendingClip.current?.end)
     pendingClip.current = null
     player.src = src
@@ -441,12 +573,19 @@ function Player({
 
   useEffect(() => {
     const player = audio.current
-    if (!player || b === undefined) return
+    if (!player || (b === undefined && !segment)) return
     const handle = window.setInterval(() => {
-      if (!player.paused && (player.currentTime >= b || player.currentTime < a - 0.05)) player.currentTime = a
+      if (player.paused) return
+      if (b !== undefined && (player.currentTime >= b || player.currentTime < a - 0.05))
+        player.currentTime = a
+      else if (segment && player.currentTime >= segment.end) {
+        player.pause()
+        player.currentTime = origin
+        setSeconds(0)
+      }
     }, 40)
     return () => window.clearInterval(handle)
-  }, [a, b])
+  }, [a, b, segment])
 
   function play() {
     audio.current?.play().catch(() => p.notify('无法开始播放，请重试或更换录音。'))
@@ -455,7 +594,7 @@ function Player({
     const player = audio.current
     if (!player) return
     if (player.currentTime < a + 0.25) return p.notify('请把 B 点设在 A 点之后至少 0.25 秒。')
-    setB(player.currentTime)
+    setB(segment ? Math.min(segment.end, player.currentTime) : player.currentTime)
     player.currentTime = a
     play()
   }
@@ -463,6 +602,10 @@ function Player({
     if (b !== undefined && audio.current) {
       audio.current.currentTime = a
       play()
+    } else if (segment && audio.current) {
+      audio.current.pause()
+      audio.current.currentTime = origin
+      setSeconds(0)
     } else if (track + 1 < files.length) {
       advance.current = true
       resume.current = 0
@@ -490,7 +633,7 @@ function Player({
   return (
     <>
       {file &&
-        (files.length > 1 && !timed ? (
+        (files.length > 1 && !timed && !segment ? (
           <select aria-label="选择录音片段" value={track} onChange={(e) => setTrack(Number(e.target.value))}>
             {files.map((f, i) => (
               <option key={i} value={i}>
@@ -500,6 +643,7 @@ function Player({
           </select>
         ) : (
           <b className="pa-caption">
+            {segment ? 'Part ' + attempt.section + ' · ' : ''}
             {track + 1} / {files.length} · {file.name}
           </b>
         ))}
@@ -507,11 +651,13 @@ function Player({
         <audio
           ref={audio}
           aria-label="听力音频"
-          controls={!timed}
+          controls={!timed && !segment}
+          hidden={!!segment}
           preload={blob ? 'auto' : 'none'}
           onLoadedMetadata={(e) => {
             const el = e.currentTarget
-            setDuration(Number.isFinite(el.duration) ? el.duration : 0)
+            setDuration(segment ? segment.end - origin : Number.isFinite(el.duration) ? el.duration : 0)
+            if (segment) el.currentTime = origin
             el.playbackRate = rate
             if (resume.current > 0) {
               if (resume.current < el.duration) el.currentTime = resume.current
@@ -519,6 +665,12 @@ function Player({
             }
           }}
           onTimeUpdate={(e) => {
+            if (segment) {
+              const player = e.currentTarget
+              if (player.currentTime >= segment.end && !player.paused && !player.ended) ended()
+              setSeconds(Math.max(0, player.currentTime - origin))
+              return
+            }
             if (!timed || e.currentTarget.ended) return
             const t = Math.floor(e.currentTarget.currentTime)
             if (t !== seconds) {
@@ -528,6 +680,11 @@ function Player({
           }}
           onPlay={(e) => {
             setPlaying(true)
+            if (
+              segment &&
+              (e.currentTarget.currentTime < origin || e.currentTarget.currentTime >= segment.end)
+            )
+              e.currentTarget.currentTime = origin
             if (b !== undefined && (e.currentTarget.currentTime >= b || e.currentTarget.currentTime < a))
               e.currentTarget.currentTime = a
           }}
@@ -538,6 +695,44 @@ function Player({
           }}
           onEnded={ended}
         />
+      )}
+      {segment && (
+        <div className="pa-timed">
+          <button
+            disabled={!duration}
+            type="button"
+            onClick={() => (playing ? audio.current?.pause() : play())}
+          >
+            {playing ? (
+              <>
+                <Pause />
+                暂停
+              </>
+            ) : (
+              <>
+                <Play />
+                播放本节
+              </>
+            )}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={duration}
+            step={0.1}
+            aria-label="本节播放位置"
+            value={Math.min(duration, seconds)}
+            onChange={(e) => {
+              if (!audio.current) return
+              setB(undefined)
+              setSeconds(+e.target.value)
+              audio.current.currentTime = origin + +e.target.value
+            }}
+          />
+          <span>
+            {stamp(seconds)} / {stamp(duration)}
+          </span>
+        </div>
       )}
       {error && (
         <p role="alert" className="pa-alert">
@@ -602,7 +797,7 @@ function Player({
           <button
             disabled={!duration}
             onClick={() => {
-              if (audio.current) audio.current.currentTime = Math.max(0, audio.current.currentTime - 5)
+              if (audio.current) audio.current.currentTime = Math.max(origin, audio.current.currentTime - 5)
             }}
           >
             <RotateCcw />
@@ -615,7 +810,7 @@ function Player({
               setB(undefined)
             }}
           >
-            设 A　{stamp(a, true)}
+            设 A　{stamp(a - origin, true)}
           </button>
           {b === undefined ? (
             <button disabled={!duration} onClick={loop}>
@@ -623,7 +818,7 @@ function Player({
             </button>
           ) : (
             <button className="selected" onClick={() => setB(undefined)}>
-              B　{stamp(b, true)} · 取消循环
+              B　{stamp(b - origin, true)} · 取消循环
             </button>
           )}
           {error && attachment && !file && !online && (

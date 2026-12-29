@@ -1,4 +1,5 @@
 import { day, offset, type Plan, type State, type Task } from './model.ts'
+import { dailyPick, noFiles, type Ready } from './dailyPlan.ts'
 import { attemptsOf, localBooks, papers, type Skill } from './papers.ts'
 import {
   observations,
@@ -31,7 +32,13 @@ export function strength(rows: Rows, plan: Plan) {
     .sort((a, b) => a.correct / a.total - b.correct / b.total || b.goal - a.goal || b.total - a.total)
 }
 
-export function recommendations(s: State, tasks: Action[], go: (link: string) => void, running = false) {
+export function recommendations(
+  s: State,
+  tasks: Action[],
+  go: (link: string) => void,
+  running = false,
+  ready: Ready = noFiles
+) {
   const today = day(),
     remaining =
       (s.plan.minutes || 60) -
@@ -94,25 +101,27 @@ export function recommendations(s: State, tasks: Action[], go: (link: string) =>
   ) {
     add('考前连续模考', '预留听读写完整时间', 150, open('mock'), 'mock')
   }
-  const weak = strength(rows, s.plan).find((x) => !used.has(x.kind))
-  if (weak && left >= 5) {
-    const seen = new Set(rows.map((x) => x.root + ':' + x.n))
-    const docs = new Set(rows.map((r) => r.paper?.doc).filter(Boolean))
-    const drill = papers.find(
-      (p) =>
-        p.group === '题型专项' &&
-        p.kind === weak.kind &&
-        (p.skills?.includes(weak.label) || p.title === weak.label || p.topic === weak.label) &&
-        (!localBooks.includes(p.doc) || docs.has(p.doc)) &&
-        idsFor(p).every((id) => !seen.has(sourceId(p) + ':' + id)) &&
-        (p.minutes || 5) <= left
-    )
+  const activeSubjects = (['reading', 'listening'] as const).filter(
+    (kind) => !used.has(kind) && isOn(kind) && tasks.some((t) => t.k === kind && !t.done)
+  )
+  const picks = activeSubjects.map((kind) => ({ kind, ...dailyPick(s.practice, kind, ready) }))
+  picks.sort(
+    (a, b) => (a.weak ? a.weak.correct / a.weak.total : 1) - (b.weak ? b.weak.correct / b.weak.total : 1)
+  )
+  for (const { kind, selected, reason } of picks) {
+    const cost = kind === 'reading' ? 20 : 8
+    if (!selected || cost > left) continue
     add(
-      '巩固' + kindLabel[weak.kind] + ' · ' + weak.label,
-      '首答 ' + weak.correct + '/' + weak.total + (drill ? ' · 未做专项' : ' · 复习错题'),
-      drill?.minutes || 10,
-      open(drill ? weak.kind + '/papers/start-' + drill.id : 'notes/wrong'),
-      weak.kind
+      kindLabel[kind] +
+        ' · ' +
+        (kind === 'reading' ? 'Passage ' : 'Part ') +
+        selected.part +
+        ' · ' +
+        selected.origin,
+      selected.paper.title + ' · ' + reason,
+      cost,
+      open(selected.url),
+      kind
     )
   }
   for (const task of tasks.filter((t) => !t.done && isOn(t.k)))
