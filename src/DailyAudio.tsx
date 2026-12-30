@@ -18,8 +18,9 @@ type Props = Pick<PaperProps, 'paper' | 'p' | 'attempt' | 'patch'> & {
 
 // Retain the preflight result until the attempt opens. Only original recordings
 // are cached here. Cambridge files and personal voice notes stay in IndexedDB.
-let latest: { id: string; request: Promise<Recording> } | undefined
-async function loadRecording(id: string): Promise<Recording> {
+let latest: { id: string; request: Promise<Recording>; progress: Progress } | undefined
+type Progress = { message: string }
+async function loadRecording(id: string, progress?: Progress): Promise<Recording> {
   const path = asset(id + '.mp3')
   const expected = timing[id]?.duration
   if (!path || !expected) throw new Error('缺少本节录音信息。')
@@ -42,22 +43,59 @@ async function loadRecording(id: string): Promise<Recording> {
       await cache?.delete(path).catch(() => {})
     }
   }
-  const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), 30000)
+  if (!remote) return inspect(await fetch(path))
+  async function download(retry: boolean) {
+    const controller = new AbortController()
+    const status = (text: string) => {
+      if (progress) progress.message = (retry ? '自动重试 · ' : '') + text
+    }
+    // Allow slow transfers to finish. Cancel only when no bytes arrive for a minute.
+    let timer = 0
+    function resetTimeout() {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => controller.abort(), 60000)
+    }
+    status('正在连接录音…')
+    resetTimeout()
+    try {
+      const response = await fetch(path, { signal: controller.signal, cache: retry ? 'reload' : 'default' })
+      if (!response.ok || !response.body) throw new Error('音频下载失败。')
+      const reader = response.body.getReader()
+      const chunks: BlobPart[] = []
+      const total = Number(response.headers.get('content-length'))
+      let loaded = 0
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        resetTimeout()
+        chunks.push(value)
+        loaded += value.byteLength
+        const size = (loaded / 1048576).toFixed(1) + ' MB'
+        status(
+          '下载录音 · ' + (total ? Math.min(100, Math.floor((loaded / total) * 100)) + '% · ' : '') + size
+        )
+      }
+      status('正在检查录音…')
+      const file = new Blob(chunks, { type: 'audio/mpeg' })
+      const result = await inspect(new Response(file))
+      if (cache) void cache.put(path, new Response(file)).catch(() => {})
+      return result
+    } finally {
+      window.clearTimeout(timer)
+    }
+  }
   try {
-    const response = await fetch(path, { signal: controller.signal })
-    const copy = cache ? response.clone() : undefined
-    const result = await inspect(response)
-    if (copy) void cache?.put(path, copy).catch(() => {})
-    return result
-  } finally {
-    window.clearTimeout(timer)
+    return await download(false)
+  } catch (error) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) throw error
+    return download(true)
   }
 }
 function recording(id: string) {
   if (latest?.id === id) return latest.request
-  const request = loadRecording(id)
-  latest = { id, request }
+  const progress = { message: '' }
+  const request = loadRecording(id, progress)
+  latest = { id, request, progress }
   void request.catch(() => {
     if (latest?.request === request) latest = undefined
   })
@@ -67,23 +105,33 @@ function recording(id: string) {
 function useRecording(id: string, onReady?: (seconds: number) => void) {
   const [state, set] = useState<{ id: string; media?: Recording; failed?: boolean }>()
   const [version, retry] = useState(0)
+  const [message, show] = useState('')
   const report = useRef(onReady)
   report.current = onReady
   useEffect(() => {
     let live = true
     report.current?.(0)
     set(undefined)
-    recording(id).then(
+    show('')
+    const req = recording(id)
+    const progress = latest?.progress
+    const timer = window.setInterval(() => {
+      if (live && progress) show(progress.message)
+    }, 300)
+    req.then(
       (media) => {
+        window.clearInterval(timer)
         if (!live) return
         set({ id, media })
         report.current?.(media.duration)
       },
       () => {
+        window.clearInterval(timer)
         if (live) set({ id, failed: true })
       }
     )
     return () => {
+      window.clearInterval(timer)
       live = false
       report.current?.(0)
     }
@@ -100,7 +148,10 @@ function useRecording(id: string, onReady?: (seconds: number) => void) {
         </button>
       </div>
     ) : (
-      <small role="status">正在加载并检查本节录音…</small>
+      <small role="status">
+        {message || '正在加载并检查本节录音…'}
+        {onReady ? ' · 就绪后才能开始' : ''}
+      </small>
     )
   return { media, status, failed: state?.id === id && state.failed }
 }
